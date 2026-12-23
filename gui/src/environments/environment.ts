@@ -4,9 +4,9 @@
 
 export const environment = {
   production: true,
-  url : 'http://172.31.179.244:',
+  url : 'http://127.0.0.1:',
   baseEndPoint : 2222,
-  inferenceAPIUrl: 'http://172.31.179.244:4343/docs'
+  inferenceAPIUrl: 'http://127.0.0.1:4343/docs'
 };
 
 /*

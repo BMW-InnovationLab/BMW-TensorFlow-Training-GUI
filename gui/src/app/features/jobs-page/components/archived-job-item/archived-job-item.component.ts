@@ -51,7 +51,7 @@ export class ArchivedJobItemComponent implements OnInit {
             .subscribe((res: any) => {
                 if (res.success) {
                     setTimeout(() => {
-                        const url = environment.url + tensorboardPort;
+                        const url = environment.url + tensorboardPort + '/';
                         window.open(url);
                         const index = this.selectedJobsArray.indexOf(this.job_name);
                         this.selectedJobsArray.splice(index, 1);

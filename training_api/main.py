@@ -5,6 +5,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from shared.helpers.directories_creator import create_required_directories
 from api.controllers import tensorboard_controller, data_preparation_controller, training_controller, \
     configuration_controller
@@ -16,10 +17,10 @@ create_required_directories()
 os.environ["TF_CPP_MIN_LOG_LEVEL"]="0"
 app = FastAPI(version='2.0', title='Tensorflow Object Detection Training API v2',
               description="API for training object detection models using Tensorflow object detection API v2")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=["http://localhost:4200", "http://127.0.0.1:4200"],
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -7,6 +7,7 @@ from application.dataset.models.label_extension import LabelExtension
 from application.dataset.models.image_extension import ImageExtension
 from typing import List, Dict
 from domain.models.paths import Paths
+from shared.helpers.path_validator import safe_join
 
 
 class DatasetValidatorService(AbstractDatasetValidatorService):
@@ -32,9 +33,9 @@ class DatasetValidatorService(AbstractDatasetValidatorService):
     def validate_dataset(self, dataset_info: DatasetInfo) -> None:
 
         # validate dataset folder structure
-        dataset_folder: str = os.path.join(self.path.dataset_folder, dataset_info.dataset_path)
+        dataset_folder: str = safe_join(self.path.dataset_folder, dataset_info.dataset_path)
         if os.path.isdir(os.path.join(dataset_folder, 'images')) and os.path.isdir(
-                os.path.join(dataset_folder, 'labels/', dataset_info.labels_type)) and os.path.isfile(
+                safe_join(os.path.join(dataset_folder, 'labels'), dataset_info.labels_type)) and os.path.isfile(
             os.path.join(dataset_folder, 'objectclasses.json')):
             # check folder contents
             if self._check_image_format(dataset_folder=dataset_folder) and self._check_labels_format(

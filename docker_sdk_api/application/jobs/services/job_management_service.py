@@ -1,12 +1,13 @@
 import os
 import time
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 from application.paths.services.path_service import PathService
 from shared.helpers.alias_provider_sql import add_alias, delete_alias, get_name_from_alias, register_tensorboard_mapping
 from domain.models.container_settings import ContainerSettings
 from domain.services.contract.abstract_job_management_service import AbstractJobManagementService
 from domain.models.container_info import ContainerInfo
+from shared.helpers.path_validator import safe_join, validate_name
 from shared.helpers.slugified_name_creator import create_slugified_name
 from application.docker.services.DockerClientService import DockerClientService
 from domain.models.paths import Paths
@@ -21,33 +22,38 @@ class JobManagementService(AbstractJobManagementService):
         self.client: DockerClientService = docker_client.client
 
     def _struct_volumes(self, container_settings: ContainerSettings) -> Dict[str, Dict[str, str]]:
-        dataset_path: str = os.path.join(self.path.dataset_folder_on_host, container_settings.dataset_path)
+        # docker creates missing bind mount sources, so make sure the dataset exists first
+        if not os.path.isdir(safe_join(self.path.dataset_folder, container_settings.dataset_path)):
+            raise JobNotStarted(additional_message="Dataset not found ", container_name=container_settings.name)
+        dataset_path: str = safe_join(self.path.dataset_folder_on_host, container_settings.dataset_path)
         api_folder: str = self.path.api_folder
         volumes: Dict[str, Dict[str, str]] = {dataset_path: {'bind': '/dataset', 'mode': 'rw'},
-            api_folder: {'bind': '/training_api', 'mode': 'rw'},
+            api_folder: {'bind': '/training_api', 'mode': 'ro'},
             self.path.checkpoints_folder_on_host: {'bind': '/checkpoints', 'mode': 'rw'},
             self.path.inference_api_models_folder: {'bind': '/inference_api/models', 'mode': 'rw'},
             self.path.tensorboards_folder_on_host: {'bind': '/tensorboards', 'mode': 'rw'}}
         return volumes
 
-    def _struct_ports(self, container_settings: ContainerSettings) -> Dict[str, str]:
-        ports: Dict[str, str] = {'6006/tcp': str(container_settings.tensorboard_port),
-                                 '5252/tcp': str(container_settings.api_port)}
+    def _struct_ports(self, container_settings: ContainerSettings) -> Dict[str, Tuple[str, int]]:
+        # the training api and tensorboard have no authentication, never publish them on the network
+        ports: Dict[str, Tuple[str, int]] = {'6006/tcp': ('127.0.0.1', container_settings.tensorboard_port),
+                                             '5252/tcp': ('127.0.0.1', container_settings.api_port)}
         return ports
 
-    def _run_command_cpu(self, ports: Dict[str, str], volumes: Dict):
+    def _run_command_cpu(self, ports: Dict[str, Tuple[str, int]], volumes: Dict):
         return self.client.containers.run(self.path.image_name, remove=True, ports=ports, volumes=volumes, tty=True,
-                                          stdin_open=True, detach=True)
+                                          stdin_open=True, detach=True, security_opt=['no-new-privileges:true'])
 
-    def _run_command_gpu(self, ports: Dict[str, str], volumes: Dict, gpus_string: str):
+    def _run_command_gpu(self, ports: Dict[str, Tuple[str, int]], volumes: Dict, gpus_string: str):
         return self.client.containers.run(self.path.image_name, remove=True, runtime='nvidia',
                                           environment=[gpus_string], ports=ports, volumes=volumes, tty=True,
-                                          stdin_open=True, detach=True)
+                                          stdin_open=True, detach=True, security_opt=['no-new-privileges:true'])
 
     def start_container(self, container_settings: ContainerSettings) -> None:
 
+        validate_name(container_settings.name)
         volumes: Dict[str, Dict[str, str]] = self._struct_volumes(container_settings=container_settings)
-        ports: Dict[str, str] = self._struct_ports(container_settings=container_settings)
+        ports: Dict[str, Tuple[str, int]] = self._struct_ports(container_settings=container_settings)
         string_gpus: List[str] = [str(gpu) for gpu in container_settings.gpus]
         slugified_name: str = create_slugified_name(container_settings.name)
 

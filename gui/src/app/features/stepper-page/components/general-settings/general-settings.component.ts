@@ -46,7 +46,7 @@ export class GeneralSettingsComponent implements OnInit {
     }
 
     private static getRandomPort(): string {
-        return (Math.floor(Math.random() * (9999 - 1000 + 1)) + 1000).toString();
+        return (Math.floor(Math.random() * (9999 - 1024 + 1)) + 1024).toString();
     }
 
     ngOnInit(): void {

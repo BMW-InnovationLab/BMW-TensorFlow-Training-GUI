@@ -25,4 +25,4 @@ class GpuService(AbstractGpuService):
 
                 return gpus_dict
         except Exception as e:
-            raise GpuInfoInvalid(e._str_())
+            raise GpuInfoInvalid(e.__str__())

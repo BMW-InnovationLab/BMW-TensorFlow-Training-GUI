@@ -59,10 +59,6 @@ The setup script will check and adjust all the requirements needed based on the 
     - If you chose GPU the script will check if nvidia-docker is installed and if not, it will install it.
 
 
-  - The script will prompt all the network interfaces that are available so you can select which interface you want to extract the ip address from it
-  
-    ![](./documentation_images/network-interface.png)
-
   - You will be prompted to choose if you want to set up a proxy
 
     ![](./documentation_images/proxy.png)
@@ -119,20 +115,6 @@ The setup script will check and adjust all the requirements needed based on the 
 
   ![](./documentation_images/image_name.png)
 
-
-- Go to  `gui/src/environments/environment.ts ` and `gui/src/environments/environment.prod.ts  ` and change the following:
-
-  - field `url`:  must match the IP address of your machine
-
-  - the IP field of the `inferenceAPIUrl `: must match the IP address of your machine (**Use the `ifconfig `command to check your IP address . Please use your private IP which starts by either 10. or 172.16.  or 192.168.**)
-  
-  
-    !["environment.ts"](./documentation_images/env.png)\
-    _environment.ts_
-
-
-    !["environment.prod.ts"](./documentation_images/envprod.png)\
-    _environment.prod.ts_
 
 If you are behind a proxy:
 
@@ -241,7 +223,11 @@ After a successful run you should see something like the following:
 - If the app is deployed on your machine:  open your web browser and type the following: `localhost:4200` or `127.0.0.1:4200`
 
 
-- If the app is deployed on a different machine: open your web browser and type the following: `<machine_ip>:4200`
+- If the app is deployed on a different machine: the app only listens on the loopback interface of that machine (see [Security](#security)), so forward the ports through SSH and then open `localhost:4200` in your web browser:
+
+  ```sh
+  ssh -L 4200:127.0.0.1:4200 -L 4343:127.0.0.1:4343 <user>@<machine_ip>
+  ```
 
 
 
@@ -390,6 +376,18 @@ Our [tensorboard document](./docs/Tensorboard.md) helps you find your way more e
 - When you try to monitor the job using tensorboard the page may not open, wait for some seconds and refresh the page.
 
 - When you leave tensorboard open for a long time, it might freeze. When encountered with such issue simply closing tensorboard tab in the browser and reopening it will solve the problem. 
+
+<br><br>
+
+## Security
+
+The docker-sdk starts and stops training containers, so whoever can reach it controls Docker on the host. None of the services has a login, which is why:
+
+- Every service (GUI `4200`, docker-sdk `2222`, inference API `4343`, training jobs and their Tensorboards) only listens on `127.0.0.1`. The GUI reaches the other services through its own `/proxy/<port>/` path, so only port `4200` (and `4343` for Swagger) has to be forwarded. **Do not change these addresses to `0.0.0.0`**: ports published by Docker bypass `ufw`.
+- The Docker socket is not mounted into the docker-sdk. A [socket proxy](https://github.com/wollomatic/socket-proxy) without network access only forwards the Docker API calls that are needed, and only allows bind mounts from the folders of this repository. It does not filter other container options such as `privileged`, so the docker-sdk must still be treated as a privileged service.
+- `docker-compose` has to be started from the root of the repository, and `base_dir` in `docker_sdk_api/assets/paths.json` has to match that path. Otherwise the socket proxy rejects the job.
+
+If several people need access without SSH, put a reverse proxy with TLS and authentication in front of `127.0.0.1:4200` and let it send `Host: 127.0.0.1`.
 
 <br><br>
 

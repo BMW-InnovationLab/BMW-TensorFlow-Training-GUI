@@ -1,6 +1,6 @@
 import {Component, Input, OnChanges, OnInit} from '@angular/core';
 import {HeaderTitle} from '../../../core/domain/enums/header-title';
-import {environment} from '../../../../environments/environment.prod';
+import {environment} from '../../../../environments/environment';
 import {ArchiveDrawerActivationService} from "../../../core/services/archive-drawer-activation.service";
 import {ContainerInfo} from "../../../core/domain/models/container-info";
 

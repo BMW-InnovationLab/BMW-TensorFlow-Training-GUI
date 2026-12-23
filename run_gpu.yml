@@ -2,29 +2,75 @@ version: '2.3'
 
 services:
 
+  # Only this container touches the Docker socket. It has no network and forwards
+  # nothing but the API calls the docker_sdk needs to manage training jobs, with
+  # bind mounts limited to the folders of this repository.
+  docker_socket_proxy:
+    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
+    user: "0:0"
+    network_mode: "none"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - SP_PROXYSOCKETENDPOINT=/run/docker-api/docker.sock
+      - SP_ALLOW_GET=(/version|/v1\.[0-9]+/(containers/json|containers/[a-zA-Z0-9_.-]+/(json|logs)|images/[a-zA-Z0-9_.:/-]+/json))
+      - SP_ALLOW_POST=/v1\.[0-9]+/containers/(create|[a-zA-Z0-9_.-]+/(start|rename|kill))
+      - SP_ALLOWBINDMOUNTFROM=${PWD:?run docker-compose from the repository root}/datasets,${PWD}/checkpoints,${PWD}/tensorboards,${PWD}/training_api,${PWD}/inference_api/models
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - docker_api:/run/docker-api
+
   docker_sdk:
     image: tf2_docker_sdk_api:latest
     runtime: nvidia
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
+      - DOCKER_HOST=unix:///run/docker-api/docker.sock
     network_mode: "host"
+    depends_on:
+      - docker_socket_proxy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./datasets:/datasets
+      - docker_api:/run/docker-api
+      - ./datasets:/datasets:ro
       - ./checkpoints:/checkpoints
-      - ./docker_sdk_api:/docker_sdk_api
-      - ./training_api:/training_api
+      - ./docker_sdk_api:/docker_sdk_api:ro
+      - ./docker_sdk_api/assets:/docker_sdk_api/assets
+      - ./training_api:/training_api:ro
       - ./tensorboards:/tensorboards
 
+  # Single entry point, listens on 127.0.0.1:4200 (see gui/nginx/default.conf)
   user_inteface:
     image: tf2_gui:latest
-    ports:
-      - "4200:80"
+    network_mode: "host"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
   inference_api:
     image: tf2_inference_api_cpu:latest
     ports:
-    - "4343:4343"
+    - "127.0.0.1:4343:4343"
+    security_opt:
+      - no-new-privileges:true
     volumes:
     - ./inference_api/models:/models
     - ./inference_api/models_hash:/models_hash
+
+volumes:
+  docker_api:

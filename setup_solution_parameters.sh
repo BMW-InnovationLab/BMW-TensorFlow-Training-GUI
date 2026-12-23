@@ -4,8 +4,6 @@ sudo apt install whiptail
 
 #files path
 json_path='docker_sdk_api/assets/paths.json'
-env_path='gui/src/environments/environment.ts'
-env_prod_path='gui/src/environments/environment.prod.ts'
 proxy_path='proxy.json'
 networks_path='training_api/assets/networks.json'
 
@@ -99,25 +97,6 @@ change_proxy_null_values(){
     jq '."HTTPS_PROXY"=""'  "$proxy_path" >temp.$$.json && mv temp.$$.json "$proxy_path"
     python3 set_proxy_args.py
 }
-#change ip address in environment.prod.ts and environment.ts
-change_ip(){
-    old_url="$(cat $env_path |grep url)"
-    old_prod_url="$(cat $env_prod_path |grep url)"
-    old_prod_interfaceapi="$(cat $env_prod_path |grep inferenceAPIUrl)"
-    old_interfaceapi="$(cat $env_path |grep inferenceAPIUrl)"
-    new_url="url : '$1',"
-    new_interfaceapi="inferenceAPIUrl: '$2'"
-    if [[ $old_url != "" && $new_url != "" ]]; then
-        sed -i "s@$old_url@$new_url@gi" $env_path 
-        sed -i "s@$old_prod_url@$new_url@gi" $env_prod_path
-    fi
-    if [[ $old_interfaceapi != "" && $new_interfaceapi != "" ]]; then
-        sed -i "s@$old_interfaceapi@$new_interfaceapi@gi" $env_path
-        sed -i "s@$old_prod_interfaceapi@$new_interfaceapi@gi" $env_prod_path
-    fi
-}
-
-
 adjust_base_dir(){
     #Remove deleteme files
     rm -f checkpoints/.gitkeep
@@ -186,35 +165,6 @@ do
         *) echo "invalid option $REPLY";;
     esac
 done
-
-#network interface
-echo '----------------------------------------------'
-echo "Please select a network interface to setup GUI environment:"
-interfaces="$(ls /sys/class/net)"
-array=( $interfaces )
-while true;
-do
-    echo
-    for i in "${!array[@]}";
-    do
-        output="$(ip -br addr show ${array[$i]})"
-        echo "  [$(($i+1))] $output"
-    done
-    ((i++))
-    echo
-    read -p "-> " choice
-    [ -z "$choice" ] && choice=-1
-    if (( "$choice" > 0 && "$choice" <= $i )); then
-        item="${array[$(($choice-1))]}"
-        echo "interface selected: $item"
-        ipadd="$(ip -4 addr show $item | grep -oP '(?<=inet\s)\d+(\.\d+){3}')"
-        break
-    else
-        echo "invalid option"
-    fi
-done
-echo "ip address to be used: $ipadd"
-change_ip "http://$ipadd:" "http://$ipadd:4343/docs"
 
 #proxy
 echo '----------------------------------------------'
