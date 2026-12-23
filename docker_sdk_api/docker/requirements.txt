@@ -4,4 +4,7 @@ GPUtil==1.4.0
 requests<=2.28.1
 docker==6.1.2
 dependency_injector==3.44.0
-tensorflow==2.5.0
+# only the tensorboard command is used, not tensorflow itself
+tensorboard==2.5.0
+protobuf<3.21
+numpy==1.19.5
