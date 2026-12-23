@@ -81,7 +81,10 @@ def get_labels_custom(model: str = Form(...)):
 	:param model: Model name or model hash
 	:return: A list of the model's labels with their hashed values
 	"""
-	return dl_service.get_labels_custom(model)
+	try:
+		return dl_service.get_labels_custom(model)
+	except ApplicationError as e:
+		return ApiResponse(success=False, error=e)
 
 
 @app.get('/models/{model_name}/load')
@@ -177,8 +180,10 @@ async def list_model_labels(model_name: str):
 	:param model_name: Model name
 	:return: List of model's labels
 	"""
-	labels = dl_service.get_labels(model_name)
-	return ApiResponse(data=labels)
+	try:
+		return ApiResponse(data=dl_service.get_labels(model_name))
+	except ApplicationError as e:
+		return ApiResponse(success=False, error=e)
 
 
 @app.get('/models/{model_name}/config')
@@ -188,6 +193,8 @@ async def list_model_config(model_name: str):
 	:param model_name: Model name
 	:return: List of model's configuration
 	"""
-	config = dl_service.get_config(model_name)
-	return ApiResponse(data=config)
+	try:
+		return ApiResponse(data=dl_service.get_config(model_name))
+	except ApplicationError as e:
+		return ApiResponse(success=False, error=e)
 

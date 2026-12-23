@@ -24,6 +24,9 @@ class GpuService(AbstractGpuService):
 
             available_gpus: Dict[str, str] = {}
             for index, name, load, total, used, free in csv.reader(output.splitlines(), skipinitialspace=True):
+                # a value that is not available, for example the utilization in MIG mode, is reported as [N/A]
+                if "[N/A]" in (load, total, used):
+                    continue
                 if float(load) / 100 < MAX_LOAD and float(used) / float(total) < MAX_MEMORY:
                     available_gpus[index] = "GPU {} - {}- Available Memory: {}MB/{}MB".format(index, name, free, total)
             return available_gpus

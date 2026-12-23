@@ -31,11 +31,10 @@ You can also use our [BMW-Labeltool-lite](https://github.com/BMW-InnovationLab/B
 
 
 
-- Ubuntu 18.04
-- NVIDIA Drivers (418.x or higher)
-- Docker CE latest stable release
-- NVIDIA Docker 2 
-- Docker-Compose
+- Ubuntu 22.04 or later
+- Docker Engine 28 or later (older versions let other machines of the same network reach ports that are published on `127.0.0.1`)
+- Docker Compose plugin (`docker compose`, the old `docker-compose` 1.x does not work)
+- For GPU training: NVIDIA Drivers and the NVIDIA Container Toolkit
 
 
 ## Setting Up Project Requirements Automated
@@ -48,7 +47,7 @@ The setup script will check and adjust all the requirements needed based on the 
 
   `chmod +x setup_solution_parameters.sh && source setup_solution_parameters.sh`
 
-  - The script will check if docker and docker-compose are installed and if not, it will install them.
+  - The script will check if docker and docker compose are installed and if not, it will install them.
 
     ![](./documentation_images/docker-not-found.png)
 
@@ -56,7 +55,7 @@ The setup script will check and adjust all the requirements needed based on the 
 
     ![](./documentation_images/gpu-cpu.png)
 
-    - If you chose GPU the script will check if nvidia-docker is installed and if not, it will install it.
+    - If you chose GPU the script will check if the NVIDIA Container Toolkit is installed and if not, it will install it.
 
 
   - You will be prompted to choose if you want to set up a proxy
@@ -76,15 +75,13 @@ The setup script will check and adjust all the requirements needed based on the 
 
 ​		    	      `docker --version`
 
-**To check if you have docker-compose installed:**
+**To check if you have docker compose installed:**
 
-​     			     `docker-compose --version`
+​     			     `docker compose version`
 
-**To check if you have nvidia-docker installed:**
+**To check if you have the NVIDIA Container Toolkit installed:**
 
-​     			     `dpkg -l | grep nvidia-docker`
-
-![](./documentation_images/nvidiadocker.png)
+​     			     `nvidia-ctk --version`
 
 **To check your nvidia drivers version, open your terminal and type the command `nvidia-smi`**
 
@@ -94,15 +91,15 @@ The setup script will check and adjust all the requirements needed based on the 
 
 #### Installing Prerequisites
 
-- If you don't have neither docker nor docker-compose use the following  command 
+- If you have neither docker nor docker compose use the following  command 
 
   ​			`chmod +x install_full.sh && source install_full.sh`
 
-- If you have docker ce installed and wish only to install docker-compose and perform necessary operations,  use the following command 
+- If you have docker ce installed and wish only to update it and install docker compose,  use the following command 
 
   ​			`chmod +x install_compose.sh && source install_compose.sh`
 
-- Install NVIDIA Drivers (418.x or higher) and NVIDIA Docker for GPU training by following the [official docs](https://github.com/nvidia/nvidia-docker/wiki/Installation-(version-2.0))
+- Install the NVIDIA Drivers and the NVIDIA Container Toolkit for GPU training by following the [official docs](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), including the step `sudo nvidia-ctk runtime configure --runtime=docker`
 - Make sure that the `.gitkeep` files in  `datasets`, `checkpoints`, `tensorboards` and `inference_api/models` folder are deleted. (.gitkeep files are placeholder 
   files  used for git)
   
@@ -189,12 +186,12 @@ All the training are made using the pre-trained network weight based on coco dat
 If you wish want to deploy the training workflow in GPU mode, please write the following command from the repository's root directory
 
 ```sh
-docker-compose -f build_gpu.yml build
+docker compose -f build_gpu.yml build
 ```
 If you wish want to deploy the training workflow in CPU mode, please write the following command from the repository's root directory
 
 ```sh
-docker-compose -f build_cpu.yml build 
+docker compose -f build_cpu.yml build 
 ```
 
 
@@ -203,12 +200,12 @@ docker-compose -f build_cpu.yml build
 If you wish want to deploy the training workflow in GPU mode, please write the following command
 
 ```sh
-docker-compose -f run_gpu.yml up
+docker compose -f run_gpu.yml up
 ```
 If you wish to deploy the training workflow in CPU mode, please write the following command
 
 ```sh
-docker-compose -f run_cpu.yml up
+docker compose -f run_cpu.yml up
 ```
 
 
@@ -384,10 +381,23 @@ Our [tensorboard document](./docs/Tensorboard.md) helps you find your way more e
 The docker-sdk starts and stops training containers, so whoever can reach it controls Docker on the host. None of the services has a login, which is why:
 
 - Every service (GUI `4200`, docker-sdk `2222`, inference API `4343`, training jobs and their Tensorboards) only listens on `127.0.0.1`. The GUI reaches the other services through its own `/proxy/<port>/` path, so only port `4200` (and `4343` for Swagger) has to be forwarded. **Do not change these addresses to `0.0.0.0`**: ports published by Docker bypass `ufw`.
-- The Docker socket is not mounted into the docker-sdk. A [socket proxy](https://github.com/wollomatic/socket-proxy) without network access only forwards the Docker API calls that are needed, and only allows bind mounts from the folders of this repository. It does not filter other container options such as `privileged`, so the docker-sdk must still be treated as a privileged service.
-- `docker-compose` has to be started from the root of the repository, and `base_dir` in `docker_sdk_api/assets/paths.json` has to match that path. Otherwise the socket proxy rejects the job.
+- The Docker socket is not mounted into the docker-sdk. A [socket proxy](https://github.com/wollomatic/socket-proxy) without network access only forwards the Docker API calls that are needed, and only allows bind mounts from the folders of this repository. It does not filter other container options such as `privileged` or volumes with their own mount options, so the docker-sdk must still be treated as a privileged service.
+- Requests that another website sends through your browser are refused, and the GUI cannot be shown in a frame of another website.
+- The training jobs run in their own Docker network and cannot reach each other. Only start training images and datasets you trust: pages of a running job, such as its Tensorboard, are shown under the address of the GUI.
+- The Tensorboard of a deleted job answers every local request for as long as it is open. Delete it, or restart the docker-sdk, if the logged images are confidential.
+- `docker compose` has to be started from the root of the repository, and `base_dir` in `docker_sdk_api/assets/paths.json` has to match that path. Otherwise the socket proxy rejects the job.
 
-If several people need access without SSH, put a reverse proxy with TLS and authentication in front of `127.0.0.1:4200` and let it send `Host: 127.0.0.1`.
+If several people need access without SSH, put a reverse proxy with TLS and authentication in front of `127.0.0.1:4200`. It has to send `Host: 127.0.0.1`, remove the `Origin` header and pass `Sec-Fetch-Site` on unchanged, for example with nginx:
+
+```nginx
+proxy_pass http://127.0.0.1:4200;
+proxy_set_header Host 127.0.0.1;
+proxy_set_header Origin "";
+```
+
+### Updating from an earlier version
+
+Let running jobs finish or stop them before you update. Jobs that were started by an earlier version use ports the GUI no longer forwards.
 
 <br><br>
 
@@ -401,7 +411,9 @@ To change the docker-sdk default port `2222` to any other port of your choice:
 
 - rebuild the docker-sdk image using the following commend in the root of the repo:
 
-  - `docker-compose -f build.yml build docker_sdk`
+  - `docker compose -f build_cpu.yml build docker_sdk` (or `build_gpu.yml`)
+
+- replace `2222` in the `location` of `gui/nginx/default.conf`, the GUI only forwards to this port and to the ports of the jobs (20000-20999)
 
 - change the `baseEndPoint : <port-of-your-choice` inside `gui/src/environments/environment.ts ` and `gui/src/environments/environment.prod.ts` 
 
@@ -411,18 +423,19 @@ To change the docker-sdk default port `2222` to any other port of your choice:
 
 - rebuild the GUI image using the following comment in the root of the repo:
 
-  - `docker-compose -f build.yml build user_interface`
+  - `docker compose -f build_cpu.yml build user_interface` (or `build_gpu.yml`)
 
-- after this you can run the solution as following: `docker-compose -f run.yml up`
+- after this you can run the solution as following: `docker compose -f run_cpu.yml up` (or `run_gpu.yml`)
 
 <br><br>
 
-## Know Issues
+## Known Issues
 
 You might face some errors in some cases during the training. Most common ones are:
 
-- `The running container has no RepoTag please kill to proceed: Container ID: <id-container>` This issue is caused by some container not having a name, in that case you should rename that container or kill (make sure it is safe to remove this container) it via `docker kill <id-container>`.
-- `Job Not Started: 404 Client Error Not Found("pull access denied for <image-name>, repository does not exists or may require 'docker login' ...)` this issue is cause when you are trying to run a training docker image that you don't have. The main reason of this is not properly building the training_api or not setting up project requirements please refer to **Setting Up Project Requirements** section in the documentation.
+- `Job Not Started: ... No such image: <image-name>` the training image does not exist. Build the solution for the architecture (`CPU/GPU`) that is set as `image_name` in `docker_sdk_api/assets/paths.json`, see **Setting Up Project Requirements**.
+- `Job Not Started: ... 403 Client Error ... Forbidden` the socket proxy refused the request, usually because `base_dir` in `docker_sdk_api/assets/paths.json` is not the folder `docker compose` was started from.
+- `Job Not Started: A job with this name is already running` choose another name or stop the running job first.
 - `Dataset Not Valid` this error means that you dataset structure is not valid or the images/labels formate are not supported.
 - Training job not started after general settings step: One of the main reason is that the paths are not adjusted in `docker_sdk_api/assets/paths.json` field `base_dir`. You can solve this issue by running `./setup_solution_parameters.sh` and choosing the training version you want to use `GPU/CPU`.
 

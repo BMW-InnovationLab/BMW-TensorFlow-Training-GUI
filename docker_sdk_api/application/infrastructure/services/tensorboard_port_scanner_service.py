@@ -1,3 +1,5 @@
+import threading
+
 from application.docker.services.DockerClientService import DockerClientService
 from domain.exceptions.dataset_exception import DataNotFound
 from domain.exceptions.infrastructure_exception import ContainerNotFound
@@ -11,6 +13,8 @@ from shared.helpers.job_ports import JOB_PORTS
 
 
 class TensorboardPortScannerService(AbstractTensorboardPortScannerService):
+    lock = threading.Lock()
+
     def __init__(self, docker_client: DockerClientService):
         self.client: DockerClientService = docker_client.client
 
@@ -28,12 +32,13 @@ class TensorboardPortScannerService(AbstractTensorboardPortScannerService):
 
     def get_archived_tensorboard_port(self, container_info: ContainerInfo) -> int:
         try:
-            tensorboard_port: int = get_tensorboard_port_from_name(container_info.name)
-            if tensorboard_port not in JOB_PORTS:
-                # the port is unknown or was chosen before the port range was introduced
-                used_ports = PortScannerService().get_used_ports()
-                tensorboard_port = next(port for port in JOB_PORTS if str(port) not in used_ports)
-                register_tensorboard_mapping(container_info.name, tensorboard_port)
-            return tensorboard_port
+            with self.lock:
+                tensorboard_port: int = get_tensorboard_port_from_name(container_info.name)
+                if tensorboard_port not in JOB_PORTS:
+                    # the port is unknown or was chosen before the port range was introduced
+                    used_ports = PortScannerService().get_used_ports()
+                    tensorboard_port = next(port for port in JOB_PORTS if str(port) not in used_ports)
+                    register_tensorboard_mapping(container_info.name, tensorboard_port)
+                return tensorboard_port
         except Exception as e:
             raise DataNotFound(additional_message=e.__str__(), column_name="name", table_name="tensorboardTable")

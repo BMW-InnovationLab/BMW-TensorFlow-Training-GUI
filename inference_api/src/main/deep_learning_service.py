@@ -75,7 +75,11 @@ class DeepLearningService:
         :return:
         """
         for model in model_names:
-            self.load_model(model)
+            try:
+                self.load_model(model)
+            except ApplicationError as e:
+                # one broken model must not prevent the others from being loaded
+                print(model, e)
 
     async def run_model(self, model_name, input_data, draw, predict_batch):
         """

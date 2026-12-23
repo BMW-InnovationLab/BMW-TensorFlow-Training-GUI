@@ -1,6 +1,9 @@
 import os
+import threading
 import time
 from typing import Dict, List, Tuple
+
+from docker.errors import NotFound
 
 from application.paths.services.path_service import PathService
 from shared.helpers.alias_provider_sql import add_alias, delete_alias, delete_tensorboard_mapping, get_alias_from_name, \
@@ -18,6 +21,8 @@ from domain.exceptions.job_exception import JobNotStarted
 
 # noinspection PyCompatibility
 class JobManagementService(AbstractJobManagementService):
+    lock = threading.Lock()
+
     def __init__(self, path: PathService, docker_client: DockerClientService):
         self.path: Paths = path.get_paths()
         self.client: DockerClientService = docker_client.client
@@ -43,9 +48,13 @@ class JobManagementService(AbstractJobManagementService):
         return ports
 
     def _run_container(self, name: str, ports: Dict[str, Tuple[str, int]], volumes: Dict, **options):
-        return self.client.containers.run(self.path.image_name, name=name, remove=True, ports=ports, volumes=volumes,
-                                          network=self.path.jobs_network, tty=True, stdin_open=True, detach=True,
-                                          security_opt=['no-new-privileges:true'], **options)
+        # not containers.run(), it would try to pull a missing image and report the refused pull instead
+        container = self.client.containers.create(self.path.image_name, name=name, auto_remove=True, ports=ports,
+                                                  volumes=volumes, network=self.path.jobs_network, tty=True,
+                                                  stdin_open=True, detach=True,
+                                                  security_opt=['no-new-privileges:true'], **options)
+        container.start()
+        return container
 
     def start_container(self, container_settings: ContainerSettings) -> None:
 
@@ -55,32 +64,54 @@ class JobManagementService(AbstractJobManagementService):
         string_gpus: List[str] = [str(gpu) for gpu in container_settings.gpus]
         slugified_name: str = create_slugified_name(container_settings.name)
 
-        if any(get_alias_from_name(container.name) == container_settings.name
-               for container in self.client.containers.list(ignore_removed=True)):
-            raise JobNotStarted(additional_message="A job with this name is already running ",
-                                container_name=container_settings.name)
+        with self.lock:
+            if any(get_alias_from_name(container.name) == container_settings.name
+                   for container in self.client.containers.list(ignore_removed=True)):
+                raise JobNotStarted(additional_message="A job with this name is already running ",
+                                    container_name=container_settings.name)
 
-        gpus_string: str = None
-        if self.path.image_name.endswith('cpu') and string_gpus[0] == "-1":
-            container_name: str = "object_detection_CPU_" + slugified_name
-        else:
-            gpus_string: str = "NVIDIA_VISIBLE_DEVICES=" + (",".join(string_gpus))
-            container_name: str = "object_detection_GPU_" + str("_".join(string_gpus)) + "_" + slugified_name
+            gpus_string: str = None
+            if self.path.image_name.endswith('cpu') and string_gpus[0] == "-1":
+                container_name: str = "object_detection_CPU_" + slugified_name
+            else:
+                gpus_string: str = "NVIDIA_VISIBLE_DEVICES=" + (",".join(string_gpus))
+                container_name: str = "object_detection_GPU_" + str("_".join(string_gpus)) + "_" + slugified_name
 
-        try:
-            gpu_options: Dict = {} if gpus_string is None else {'runtime': 'nvidia', 'environment': [gpus_string]}
-            container = self._run_container(name=container_name, ports=ports, volumes=volumes, **gpu_options)
             try:
-                add_alias(name=container_name, alias=container_settings.name,
-                          model=container_settings.network_architecture,
-                          author=container_settings.author, dataset=container_settings.dataset_path)
-                register_tensorboard_mapping(container_settings.name, container_settings.tensorboard_port)
-            except Exception:
-                container.kill()
-                raise
-            time.sleep(12)
-        except Exception as e:
-            raise JobNotStarted(additional_message=e.__str__())
+                gpu_options: Dict = {} if gpus_string is None else {'runtime': 'nvidia', 'environment': [gpus_string]}
+                container = self._run_container(name=container_name, ports=ports, volumes=volumes, **gpu_options)
+                try:
+                    add_alias(name=container_name, alias=container_settings.name,
+                              model=container_settings.network_architecture,
+                              author=container_settings.author, dataset=container_settings.dataset_path)
+                    register_tensorboard_mapping(container_settings.name, container_settings.tensorboard_port)
+                except Exception:
+                    container.kill()
+                    raise
+            except Exception as e:
+                raise JobNotStarted(additional_message=e.__str__())
+        time.sleep(12)
+        self._check_still_running(container, container_settings.name)
+
+    def _check_still_running(self, container, alias: str) -> None:
+        try:
+            container.reload()
+            if container.status == 'running':
+                return
+        except NotFound:
+            pass
+        with self.lock:
+            # the job may have been stopped and started again in the meantime
+            if container.name not in [running.name for running in self.client.containers.list(ignore_removed=True)]:
+                delete_alias(alias)
+                self._release_port(alias)
+        raise JobNotStarted(additional_message="The training container stopped while it was starting ",
+                            container_name=alias)
+
+    def _release_port(self, alias: str) -> None:
+        # without an exported tensorboard nothing is left that needs the port
+        if not os.path.isdir(safe_join(self.path.tensorboards_path, alias)):
+            delete_tensorboard_mapping(alias)
 
     def stop_container(self, container_info: ContainerInfo) -> None:
 
@@ -88,8 +119,6 @@ class JobManagementService(AbstractJobManagementService):
             if container.name == get_name_from_alias(container_info.name):
                 container.kill()
                 delete_alias(container_info.name)
-                # without an exported tensorboard nothing is left that needs the port
-                if not os.path.isdir(safe_join(self.path.tensorboards_path, container_info.name)):
-                    delete_tensorboard_mapping(container_info.name)
+                self._release_port(container_info.name)
                 return
         raise ContainerNotFound(additional_message="Job Not Killed ", container_name=container_info.name)

@@ -35,7 +35,8 @@ class TrainingApiConsumerService(AbstractTrainingApiConsumerService):
                     api_port = int(container.ports['5252/tcp'][0]['HostPort'])
 
             refresh_url = self.url.base_url + str(api_port) + self.url.training_ip_tensorboard_refresh
-            requests.get(refresh_url, timeout=60).raise_for_status()
+            # the answer comes from a training container, do not let it redirect to other services of the host
+            requests.get(refresh_url, timeout=60, allow_redirects=False).raise_for_status()
         except requests.exceptions.RequestException as e:
             print(e)
             raise ApiRequestException(additional_message=e.__str__(), container_name=container_info.name)

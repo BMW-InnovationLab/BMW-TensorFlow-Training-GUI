@@ -181,9 +181,11 @@ export class StepperPageComponent implements OnInit, OnDestroy {
         this.step2PreviousButtonDisabled = true;
         this.step2NextButtonLoading = true;
 
+        let jobStarted = false;
         this.dataSenderFirstApi.addJob(newJob)
             .pipe(concatMap((message: any) => {
                 if (message.success) {
+                    jobStarted = true;
                     return this.dataSenderSecondApi
                         .configurationDefault(this.configContent, this.generalSettings.generalSettingsForm.value.api_port)
                         .pipe(tap(res => this.setHyperParameters(res)), retryWithDelay(5000, 5));
@@ -212,7 +214,10 @@ export class StepperPageComponent implements OnInit, OnDestroy {
                 this.getJobs();
             }, (error) => {
                 this.message.error(error);
-                this.dataSenderFirstApi.removeJob({name: newJob.name}).subscribe();
+                // a refused start must not stop a running job with the same name
+                if (jobStarted) {
+                    this.dataSenderFirstApi.removeJob({name: newJob.name}).subscribe();
+                }
                 this.router.navigate(['/jobs']);
             });
     }
