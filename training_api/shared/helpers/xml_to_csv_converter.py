@@ -1,5 +1,5 @@
 import glob
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET
 from typing import List, Dict, Any
 import random
 import pandas as pd
