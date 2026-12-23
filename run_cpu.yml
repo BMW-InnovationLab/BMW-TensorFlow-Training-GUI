@@ -17,7 +17,7 @@ services:
       - SP_PROXYSOCKETENDPOINT=/run/docker-api/docker.sock
       - SP_ALLOW_GET=(/version|/v1\.[0-9]+/(containers/json|containers/[a-zA-Z0-9_.-]+/(json|logs)))
       - SP_ALLOW_POST=/v1\.[0-9]+/containers/(create|[a-zA-Z0-9_.-]+/(start|kill))
-      - SP_ALLOWBINDMOUNTFROM=${PWD:?run docker-compose from the repository root}/datasets,${PWD}/checkpoints,${PWD}/tensorboards,${PWD}/training_api,${PWD}/inference_api/models
+      - SP_ALLOWBINDMOUNTFROM=${PWD:?run docker compose from the repository root}/datasets,${PWD}/checkpoints,${PWD}/tensorboards,${PWD}/training_api,${PWD}/inference_api/models
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - docker_api:/run/docker-api
