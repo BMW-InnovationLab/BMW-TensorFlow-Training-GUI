@@ -21,7 +21,7 @@ list of str
 
 
 @router.get("/")
-async def get_datasets():
+def get_datasets():
     try:
         return dataset_service.get_datasets()
     except ApplicationError as e:
@@ -47,7 +47,7 @@ Boolean
 
 
 @router.post("/validate")
-async def validate_dataset(dataset_info: DatasetInfo):
+def validate_dataset(dataset_info: DatasetInfo):
     try:
         dataset_validator_service.validate_dataset(dataset_info)
         return ApiResponse(success=True)
@@ -74,7 +74,7 @@ list of str
 
 
 @router.post("/labels/type")
-async def get_labels_type(dataset_name: DatasetName):
+def get_labels_type(dataset_name: DatasetName):
     try:
         return dataset_label_type_service.get_labels_type(dataset_name)
     except ApplicationError as e:

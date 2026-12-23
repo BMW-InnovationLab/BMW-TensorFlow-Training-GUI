@@ -28,7 +28,7 @@ class TensorboardRefreshService(AbstractTensorboardRefreshService):
 
     def tensorboard_refresh(self, container_info: ContainerInfo) -> None:
         if get_name_from_alias(container_info.name) in map(lambda container: container.name,
-                                                           self.client.containers.list()):
+                                                           self.client.containers.list(ignore_removed=True)):
             self.training_api_tensorboard_service.refresh_training_api_tensorboard(container_info)
         else:
             self.tensorboard_service.tensorboard_stop(container_info)

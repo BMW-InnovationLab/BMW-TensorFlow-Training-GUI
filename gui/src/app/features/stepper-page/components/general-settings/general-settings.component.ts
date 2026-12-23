@@ -3,6 +3,7 @@ import {FormBuilder, FormControl, FormGroup, ValidationErrors, Validators} from 
 import {DataGetterFirstApiService} from '../../../../core/services/data-getter-first-api.service';
 import {forkJoin, Observable, Observer} from 'rxjs';
 import {DataSenderFirstApiService} from '../../../../core/services/data-sender-first-api.service';
+import {ContainerInfo} from '../../../../core/domain/models/container-info';
 
 import {tap} from 'rxjs/operators';
 import {NzMessageService} from "ng-zorro-antd/message";
@@ -14,7 +15,7 @@ import {NzMessageService} from "ng-zorro-antd/message";
 })
 
 export class GeneralSettingsComponent implements OnInit {
-    @Input() runningJobs: Array<string> = [];
+    @Input() runningJobs: Array<ContainerInfo> = [];
     @Input() downloadableModelsKey = [];
     public generalSettingsForm: FormGroup;
     public availableGPUs: any = [];
@@ -46,7 +47,7 @@ export class GeneralSettingsComponent implements OnInit {
     }
 
     private static getRandomPort(): string {
-        return (Math.floor(Math.random() * (9999 - 1024 + 1)) + 1024).toString();
+        return (Math.floor(Math.random() * (20999 - 20000 + 1)) + 20000).toString();
     }
 
     ngOnInit(): void {
@@ -112,7 +113,7 @@ export class GeneralSettingsComponent implements OnInit {
     public userNameAsyncValidator = (control: FormControl) =>
         new Observable((observer: Observer<ValidationErrors | null>) => {
             const modelFound = this.downloadableModelsKey.find(model => control.value === model.slice(0, -4));
-            const jobFound = this.runningJobs.find(job => control.value === job);
+            const jobFound = this.runningJobs.find(job => control.value === job.name);
             if (modelFound || jobFound) {
                 observer.next({error: true, duplicated: true});
             } else {

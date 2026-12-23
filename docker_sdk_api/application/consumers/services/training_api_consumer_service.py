@@ -30,12 +30,12 @@ class TrainingApiConsumerService(AbstractTrainingApiConsumerService):
     def refresh_training_api_tensorboard(self, container_info: ContainerInfo) -> None:
         api_port: int = None
         try:
-            for container in self.client.containers.list():
+            for container in self.client.containers.list(ignore_removed=True):
                 if container.name == get_name_from_alias(container_info.name):
                     api_port = int(container.ports['5252/tcp'][0]['HostPort'])
 
             refresh_url = self.url.base_url + str(api_port) + self.url.training_ip_tensorboard_refresh
-            response = requests.get(refresh_url)
+            requests.get(refresh_url, timeout=60).raise_for_status()
         except requests.exceptions.RequestException as e:
             print(e)
             raise ApiRequestException(additional_message=e.__str__(), container_name=container_info.name)

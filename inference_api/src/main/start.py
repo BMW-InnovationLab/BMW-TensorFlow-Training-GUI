@@ -4,7 +4,8 @@ from models import ApiResponse
 from inference.errors import Error
 from starlette.responses import FileResponse
 from starlette.staticfiles import StaticFiles
-from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from browser_origin_middleware import BrowserOriginMiddleware
 from deep_learning_service import DeepLearningService
 from fastapi import FastAPI, Form, File, UploadFile, Header
 from inference.exceptions import ModelNotFound, InvalidModelConfiguration, ApplicationError, ModelNotLoaded, \
@@ -22,6 +23,9 @@ app = FastAPI(version='1.0', title='BMW InnovationLab tensorflow 2.5.0  inferenc
 						  "<b>Hadi Koubeissy: <a href='mailto:hadi.koubeissy@inmind.ai'>hadi.koubeissy@inmind.ai</a></b></br>"
 						  "<b>BMW Innovation Lab: <a href='mailto:innovation-lab@bmw.de'>innovation-lab@bmw.de</a></b>")
 
+
+app.add_middleware(BrowserOriginMiddleware)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
 # app.mount("/public", StaticFiles(directory="/main/public"), name="public")
 

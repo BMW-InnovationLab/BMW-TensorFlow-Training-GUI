@@ -1,28 +1,31 @@
-from domain.services.contract.abstract_gpu_service import AbstractGpuService
-import GPUtil
-from GPUtil import GPU
-from typing import List,Dict
+import csv
+import shutil
+import subprocess
+from typing import Dict
+
 from domain.exceptions.infrastructure_exception import GpuInfoInvalid
+from domain.services.contract.abstract_gpu_service import AbstractGpuService
+
+QUERY = "index,name,utilization.gpu,memory.total,memory.used,memory.free"
+MAX_LOAD = 0.4
+MAX_MEMORY = 0.4
 
 
 class GpuService(AbstractGpuService):
 
     def get_gpu_info(self) -> Dict[str, str]:
+        # only the gpu image has access to nvidia-smi
+        if shutil.which("nvidia-smi") is None:
+            return {"-1": "CPU"}
         try:
-            gpus : List[GPU] = GPUtil.getGPUs()
-            available_gpus :List = GPUtil.getAvailable(order='memory', limit=10, maxLoad=0.4, maxMemory=0.4, includeNan=False,excludeID=[],excludeUUID=[]) 
-            available_gpus: List = list(filter(lambda gpu : gpu.id in available_gpus , gpus))
-            
-            # return -1 if no nvidia-smi visible else return available gpus 
-            # {"id":"gpu name"}
-            if len(gpus)==0:
-                return {"-1":"CPU"}
-            else:
-                gpus_dict : Dict [str, str] = {}
+            output: str = subprocess.run(
+                ["nvidia-smi", "--query-gpu=" + QUERY, "--format=csv,noheader,nounits"],
+                stdout=subprocess.PIPE, check=True, timeout=30, universal_newlines=True).stdout
 
-                for gpu in available_gpus:
-                    gpus_dict[str(gpu.id)] = "GPU "+str(gpu.id)+" - "+str(gpu.name) + "- Available Memory: "+str(int(gpu.memoryFree)) + "MB/" + str(int(gpu.memoryTotal))+ "MB"
-
-                return gpus_dict
+            available_gpus: Dict[str, str] = {}
+            for index, name, load, total, used, free in csv.reader(output.splitlines(), skipinitialspace=True):
+                if float(load) / 100 < MAX_LOAD and float(used) / float(total) < MAX_MEMORY:
+                    available_gpus[index] = "GPU {} - {}- Available Memory: {}MB/{}MB".format(index, name, free, total)
+            return available_gpus
         except Exception as e:
             raise GpuInfoInvalid(e.__str__())

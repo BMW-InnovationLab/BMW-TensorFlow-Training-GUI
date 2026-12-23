@@ -18,7 +18,7 @@ class DatasetValidatorService(AbstractDatasetValidatorService):
         images: List[str] = os.listdir(os.path.join(dataset_folder, 'images/'))
         # list images and compare them with supported types
         for image in images:
-            if image.lower().split('.')[1] not in list(ImageExtension.__members__):
+            if os.path.splitext(image.lower())[1][1:] not in list(ImageExtension.__members__):
                 return False
         return True
 
@@ -26,7 +26,7 @@ class DatasetValidatorService(AbstractDatasetValidatorService):
         labels: List[str] = os.listdir(os.path.join(dataset_folder, 'labels/', labels_type))
         # list labels and compare with supported types
         for label in labels:
-            if label.lower().split('.')[1] != LabelExtension(labels_type).name:
+            if os.path.splitext(label.lower())[1][1:] != LabelExtension(labels_type).name:
                 return False
         return True
 

@@ -24,7 +24,7 @@ export class DataSenderSecondApiService {
     }
 
     startTraining(json, apiPort: number): Observable<HttpResponse<any>> {
-        return this.http.post<HttpResponse<any>>(this.serviceUrl + apiPort + '/training/eval/', json,{headers:this.headers});
+        return this.http.post<HttpResponse<any>>(this.serviceUrl + apiPort + '/training/eval', json,{headers:this.headers});
     }
 
     advancedConfigPost(json: ContentAdvanced, apiPort: number): Observable<HttpResponse<any>> {

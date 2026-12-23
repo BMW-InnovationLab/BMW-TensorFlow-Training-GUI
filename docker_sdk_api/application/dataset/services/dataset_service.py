@@ -12,6 +12,7 @@ class DatasetService(AbstractDatasetService):
 
     def get_datasets(self) -> List[str]:
         try:
-            return os.listdir(self.path.dataset_folder)
+            return [dataset for dataset in os.listdir(self.path.dataset_folder) if
+                    os.path.isdir(os.path.join(self.path.dataset_folder, dataset))]
         except Exception as e:
             raise DatasetPathNotFound(e.__str__())

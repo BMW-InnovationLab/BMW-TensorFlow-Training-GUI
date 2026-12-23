@@ -41,6 +41,8 @@ class DeepLearningService:
         """
         if not force_reload and self.model_loaded(model_name):
             return True
+        if model_name not in self.list_models():
+            raise ModelNotFound()
         model_path = os.path.join(self.base_models_dir, model_name)
         try:
             self.models_dict[model_name] = InferenceEngineFactory.get_engine(model_path)
@@ -140,13 +142,13 @@ class DeepLearningService:
         :param model_name: Model name
         :return: A list of mode's labels with their hashed values
         """
-        if not self.model_loaded(model_name):
-            self.load_model(model_name)
         if re.match(r'[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12}', model_name,
                     flags=0):
             for key, value in self.models_hash_dict.items():
                 if value == model_name:
                     model_name = key
+        if not self.model_loaded(model_name):
+            self.load_model(model_name)
         models = self.list_models()
         if model_name not in self.labels_hash_dict:
             model_dict = {}

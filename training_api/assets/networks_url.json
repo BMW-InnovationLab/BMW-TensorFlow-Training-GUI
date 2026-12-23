@@ -14,7 +14,7 @@
   "faster_rcnn_resnet152_v1_640x640": "https://storage.googleapis.com/download.tensorflow.org/models/object_detection/tf2/20200711/faster_rcnn_resnet152_v1_640x640_coco17_tpu-8.tar.gz",
   "faster_rcnn_resnet152_v1_1024x1024": "https://storage.googleapis.com/download.tensorflow.org/models/object_detection/tf2/20200711/faster_rcnn_resnet152_v1_1024x1024_coco17_tpu-8.tar.gz",
   "faster_rcnn_resnet152_v1_800x1333": "https://storage.googleapis.com/download.tensorflow.org/models/object_detection/tf2/20200711/faster_rcnn_resnet152_v1_800x1333_coco17_gpu-8.tar.gz",
-  "ssd_efficientdet_d0_512x512": "https://storage.googleapis.com/download.tensorflow.org/models/object_detection/tf2/20200711/efficientdet_d1_coco17_tpu-32.tar.gz",
+  "ssd_efficientdet_d0_512x512": "https://storage.googleapis.com/download.tensorflow.org/models/object_detection/tf2/20200711/efficientdet_d0_coco17_tpu-32.tar.gz",
   "ssd_efficientdet_d1_640x640": "https://storage.googleapis.com/download.tensorflow.org/models/object_detection/tf2/20200711/efficientdet_d1_coco17_tpu-32.tar.gz",
   "ssd_efficientdet_d4_1024x1024": "https://storage.googleapis.com/download.tensorflow.org/models/object_detection/tf2/20200711/efficientdet_d4_coco17_tpu-32.tar.gz",
   "ssd_mobilenet_v1_fpn_640x640": "https://storage.googleapis.com/download.tensorflow.org/models/object_detection/tf2/20200711/ssd_mobilenet_v1_fpn_640x640_coco17_tpu-8.tar.gz",

@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import threading
 from typing import Dict, List
 
 from application.paths.services.path_service import PathService
@@ -36,6 +37,7 @@ class TensorboardService(AbstractTensorboardService):
     """
 
     processes: Dict[str, subprocess.Popen] = {}
+    lock = threading.Lock()
 
     def __init__(self, path: PathService):
         self.path: Paths = path.get_paths()
@@ -43,16 +45,24 @@ class TensorboardService(AbstractTensorboardService):
     def tensorboard_start(self, container_info: ContainerInfo) -> None:
         log_dir: str = safe_join(self.path.tensorboards_path, container_info.name)
         port: int = get_tensorboard_port_from_name(container_info.name)
+        if port is None:
+            raise TensorboardProcessNotStarted(additional_message="No tensorboard port known for " + container_info.name)
         command: List[str] = ["tensorboard", "--host", "127.0.0.1", "--logdir", log_dir, "--port", str(port)]
 
         try:
-            self.processes[container_info.name] = subprocess.Popen(command, stdout=subprocess.DEVNULL,
-                                                                   stderr=subprocess.DEVNULL)
+            with self.lock:
+                self._kill(container_info.name)
+                self.processes[container_info.name] = subprocess.Popen(command, stdout=subprocess.DEVNULL,
+                                                                       stderr=subprocess.DEVNULL)
         except Exception as e:
             raise TensorboardProcessNotStarted(additional_message=e.__str__())
 
     def tensorboard_stop(self, container_info: ContainerInfo) -> None:
-        process: subprocess.Popen = self.processes.pop(container_info.name, None)
+        with self.lock:
+            self._kill(container_info.name)
+
+    def _kill(self, name: str) -> None:
+        process: subprocess.Popen = self.processes.pop(name, None)
         if process is not None:
             process.kill()
             process.wait()
