@@ -31,6 +31,7 @@ export class GeneralSettingsComponent implements OnInit {
     public checkpointsList: Array<string> = [];
     public checked = false;
     private checkpointsRequest?: Subscription;
+    private portsRequest?: Subscription;
 
     private readonly fb = inject(FormBuilder).nonNullable;
 
@@ -67,7 +68,11 @@ export class GeneralSettingsComponent implements OnInit {
     }
 
     private chooseFreePorts() {
-        this.dataGetterFirstApi.getUsedPorts()
+        // the answer of a second request must not change the ports of a job that was already started
+        if (this.portsRequest?.closed === false) {
+            return;
+        }
+        this.portsRequest = this.dataGetterFirstApi.getUsedPorts()
             .subscribe((usedPorts: string[]) => {
                 let randomPort: string;
                 let randomTensorPort: string;

@@ -28,6 +28,7 @@ async def create_tfrecord(labels_info: LabelsInformation):
         tfrecord_manager.prepare_dataset(labels_info=labels_info)
         return ApiResponse(success=True)
     except ApplicationError as e:
+        print(e.__str__())
         raise HTTPException(status_code=400, detail=e.__str__())
     except Exception as e:
         raise HTTPException(status_code=500, detail=e.__str__())

@@ -3,6 +3,7 @@ import threading
 
 from application.docker.services.DockerClientService import DockerClientService
 from application.paths.services.path_service import PathService
+from domain.exceptions.application_error import ApplicationError
 from domain.exceptions.dataset_exception import DataNotFound
 from domain.exceptions.infrastructure_exception import ContainerNotFound
 from domain.models.container_info import ContainerInfo
@@ -41,11 +42,13 @@ class TensorboardPortScannerService(AbstractTensorboardPortScannerService):
                 tensorboard_port: int = get_tensorboard_port_from_name(container_info.name)
                 if tensorboard_port not in JOB_PORTS:
                     if not os.path.isdir(safe_join(self.path.tensorboards_path, container_info.name)):
-                        raise ValueError("This job has no tensorboard ")
+                        raise ApplicationError("This job has no tensorboard")
                     # the port is unknown or was chosen before the port range was introduced
                     used_ports = PortScannerService().get_used_ports()
                     tensorboard_port = next(port for port in JOB_PORTS if str(port) not in used_ports)
                     register_tensorboard_mapping(container_info.name, tensorboard_port)
                 return tensorboard_port
+        except ApplicationError:
+            raise
         except Exception as e:
             raise DataNotFound(additional_message=e.__str__(), column_name="name", table_name="tensorboardTable")

@@ -6,6 +6,7 @@ import {AppRoutingModule, routingComponents} from './app-routing.module';
 import {AppComponent} from './app.component';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {provideNzConfig} from 'ng-zorro-antd/core/config';
 import {en_US, provideNzI18n} from 'ng-zorro-antd/i18n';
 import {registerLocaleData} from '@angular/common';
 import en from '@angular/common/locales/en';
@@ -105,6 +106,8 @@ registerLocaleData(en);
         provideZoneChangeDetection(),
         provideHttpClient(withInterceptorsFromDi()),
         provideNzI18n(en_US),
+        // some messages contain a file name or a path, the default of 3 seconds is too short to read them
+        provideNzConfig({message: {nzDuration: 8000, nzMaxStack: 3}}),
         {
             provide: HTTP_INTERCEPTORS,
             useClass: ErrorHandler,

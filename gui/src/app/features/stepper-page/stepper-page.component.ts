@@ -18,7 +18,7 @@ import {DataPreparation} from '../../core/domain/models/data-preparation';
 import {ApiResponse} from '../../core/domain/models/api-response';
 import {ConfigContent} from '../../core/domain/models/config-content';
 import {ContentAdvanced} from '../../core/domain/models/content-advanced';
-import {forkJoin, Observable, of, throwError} from 'rxjs';
+import {Observable, of, Subscription, throwError} from 'rxjs';
 import {concatMap, finalize, retry, tap} from 'rxjs/operators';
 import {HeaderTitle} from '../../core/domain/enums/header-title';
 import {ContainerInfo} from '../../core/domain/models/container-info';
@@ -62,6 +62,7 @@ export class StepperPageComponent implements OnInit, OnDestroy {
     };
     private startedJobName = '';
     private destroyed = false;
+    private validationRequest?: Subscription;
     private basicConfig: BasicConfig = {
         num_classes: null,
         batch_size: null,
@@ -96,6 +97,7 @@ export class StepperPageComponent implements OnInit, OnDestroy {
 
     ngOnDestroy() {
         this.destroyed = true;
+        this.validationRequest?.unsubscribe();
     }
 
     // requests continue after the page was left, they must not take the user away from another page
@@ -106,13 +108,11 @@ export class StepperPageComponent implements OnInit, OnDestroy {
     }
 
     private initPage() {
-        return forkJoin([
-            this.dataGetterFirstApi.getFinishedJobs()
-                .pipe(tap((finishedJobs: string[]) => this.finishedJobs = finishedJobs)),
-            this.dataGetterFirstApi.getDownloadableModels()
-                .pipe(tap((models) => this.downloadableModels = models))
-        ]).subscribe(() => {
-        }, (error) => this.message.error(error));
+        // separate requests, one that fails must not cancel the other
+        this.dataGetterFirstApi.getFinishedJobs()
+            .subscribe((finishedJobs) => this.finishedJobs = finishedJobs, (error) => this.message.error(error));
+        this.dataGetterFirstApi.getDownloadableModels()
+            .subscribe((models) => this.downloadableModels = models, (error) => this.message.error(error));
     }
 
     private getJobs(): void {
@@ -148,16 +148,14 @@ export class StepperPageComponent implements OnInit, OnDestroy {
         this.step2NextButtonLoading = true;
         // the answer is only valid for the current values
         this.prepareDataset.setLocked(true);
-        this.dataSenderFirstApi.validateDataset(datasetValidation)
+        this.validationRequest = this.dataSenderFirstApi.validateDataset(datasetValidation)
             .pipe(finalize(() => {
                 this.step2NextButtonLoading = false;
                 this.prepareDataset.setLocked(false);
             }))
             .subscribe((res) => {
                 if (!res.success) {
-                    this.message.error('Dataset Invalid!', {
-                        nzDuration: 3000
-                    });
+                    this.message.error('Dataset Invalid!');
                 } else {
                     this.current += 1;
                     this.changeContent();

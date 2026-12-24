@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChild} from '
 import {DataGetterFirstApiService} from '../../core/services/data-getter-first-api.service';
 import {DataSenderFirstApiService} from '../../core/services/data-sender-first-api.service';
 import {NzMessageService} from 'ng-zorro-antd/message';
-import {forkJoin, fromEvent, Observable, of, Subscription, timer} from 'rxjs';
+import {EMPTY, fromEvent, Observable, Subscription, timer} from 'rxjs';
 import {catchError, exhaustMap, tap} from 'rxjs/operators';
 import {HeaderTitle} from '../../core/domain/enums/header-title';
 import {ContainerInfo} from '../../core/domain/models/container-info';
@@ -42,8 +42,8 @@ export class JobsPageComponent implements OnInit, OnDestroy {
     public tensorboardArchivesSubscription!: Subscription;
     private readonly removedJobs = new PendingRemovals();
     private readonly removedArchives = new PendingRemovals();
-    private connected = true;
-    private pollingSubscription!: Subscription;
+    private readonly failedRequests = new Set<unknown>();
+    private readonly pollingSubscription = new Subscription();
     private logsRequest?: Subscription;
     private resizeObservable!: Observable<Event>;
     private resizeSubscription!: Subscription;
@@ -66,7 +66,7 @@ export class JobsPageComponent implements OnInit, OnDestroy {
             this.archiveDrawerIsVisible = status;
         });
 
-        this.pollingSubscription = timer(0, 5000).pipe(exhaustMap(() => this.loadPage())).subscribe();
+        this.loadPage();
     }
 
     ngOnDestroy() {
@@ -89,7 +89,7 @@ export class JobsPageComponent implements OnInit, OnDestroy {
             .subscribe((logs) => {
                 this.logs = logs;
             }, error => {
-                this.message.error(error);
+                this.showLogsError(error);
                 this.logsModalSettings.isVisible = false;
             });
         this.logsModalSettings.isVisible = true;
@@ -114,7 +114,13 @@ export class JobsPageComponent implements OnInit, OnDestroy {
         this.logsRequest?.unsubscribe();
         this.logsRequest = this.dataSenderFirstApi.logs({name: this.logsModalSettings.specificLogsJobTitle})
             .subscribe((logs) => this.logs = logs,
-                (error) => this.message.error(error));
+                (error) => this.showLogsError(error));
+    }
+
+    private showLogsError(error: string): void {
+        if (this.logsModalSettings.isVisible) {
+            this.message.error(error);
+        }
     }
 
     closeArchiveDrawer(): void {
@@ -137,32 +143,37 @@ export class JobsPageComponent implements OnInit, OnDestroy {
         this.windowHeight = window.innerHeight < 710;
     }
 
-    private loadPage(): Observable<unknown> {
-        let failure: string | null = null;
-        // a request that fails must not cancel the others
-        const load = <T>(request: Observable<T>, show: (result: T) => void) => request.pipe(
-            tap(show),
-            catchError((error) => {
-                failure = error;
-                return of(null);
-            }));
+    private loadPage(): void {
+        this.poll(() => {
+            this.removedJobs.beforeRequest();
+            return this.dataGetterFirstApi.getAllJobs();
+        }, (jobs) => this.showJobs(jobs.filter(job => !this.removedJobs.includes(job.name))));
+        this.poll(() => this.dataGetterFirstApi.getFinishedJobs(), (finishedJobs) => this.finishedJobs = finishedJobs);
+        this.poll(() => this.dataGetterFirstApi.getDownloadableModels(), (models) => this.downloadableModels = models);
+        this.poll(() => {
+            this.removedArchives.beforeRequest();
+            return this.dataGetterFirstApi.getArchivedJobs();
+        }, (archives) => this.archivedJobs = archives.filter(job => !this.removedArchives.includes(job)));
+    }
 
-        this.removedJobs.beforeRequest();
-        this.removedArchives.beforeRequest();
-        return forkJoin([
-            load(this.dataGetterFirstApi.getAllJobs(),
-                (jobs) => this.showJobs(jobs.filter(job => !this.removedJobs.includes(job.name)))),
-            load(this.dataGetterFirstApi.getFinishedJobs(), (finishedJobs) => this.finishedJobs = finishedJobs),
-            load(this.dataGetterFirstApi.getDownloadableModels(), (models) => this.downloadableModels = models),
-            load(this.dataGetterFirstApi.getArchivedJobs(),
-                (archives) => this.archivedJobs = archives.filter(job => !this.removedArchives.includes(job)))
-        ]).pipe(tap(() => {
-            // this runs every 5 seconds, one message is enough
-            if (failure !== null && this.connected) {
-                this.message.error(failure);
-            }
-            this.connected = failure === null;
-        }));
+    /**
+     * Repeats a request every 5 seconds. Every request has its own timer, so a slow or failing one does not
+     * hold up the others.
+     */
+    private poll<T>(request: () => Observable<T>, show: (result: T) => void): void {
+        this.pollingSubscription.add(timer(0, 5000).pipe(exhaustMap(() => request().pipe(
+            tap((result) => {
+                this.failedRequests.delete(request);
+                show(result);
+            }),
+            catchError((error) => {
+                // one message is enough until everything works again
+                if (this.failedRequests.size === 0) {
+                    this.message.error(error);
+                }
+                this.failedRequests.add(request);
+                return EMPTY;
+            })))).subscribe());
     }
 
     private showJobs(jobs: Array<ContainerInfo>) {
