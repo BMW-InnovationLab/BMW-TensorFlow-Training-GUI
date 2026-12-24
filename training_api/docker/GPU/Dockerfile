@@ -1,9 +1,8 @@
 # TechOffice MUNICH - Author Marc Kamradt
-ARG PYTHON_IMAGE=python:3.13-slim
 
 # TensorFlow Object Detection API at a fixed commit. Upstream no longer keeps it compatible with
 # new TensorFlow versions, object_detection.patch contains the changes needed since TensorFlow 2.16.
-FROM ${PYTHON_IMAGE} AS object_detection
+FROM python:3.13-slim AS object_detection
 ARG TF_MODELS_COMMIT=fb25c876d54f6e333ccfeb962642e64a87d5cc33
 RUN apt-get update && apt-get install -y --no-install-recommends git
 # the protobuf version in constraints.txt must not be older than the one of this protoc
@@ -19,7 +18,7 @@ RUN git init -q . && \
     python -m grpc_tools.protoc -Iresearch --python_out=research research/object_detection/protos/*.proto && \
     mkdir /object_detection_api && mv research/object_detection official /object_detection_api/
 
-FROM ${PYTHON_IMAGE}
+FROM python:3.13-slim
 ENV PYTHONUNBUFFERED=1
 # the logs are shown in the GUI, which does not know the color codes of a terminal
 ENV NO_COLOR=1
