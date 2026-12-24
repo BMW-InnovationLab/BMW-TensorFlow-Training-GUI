@@ -46,8 +46,10 @@ def download_weight(weights_name: str, weight_url: str):
         urllib.request.urlretrieve(weight_url, archive)
         extract_dir = os.path.join(download_dir, "extracted")
         with tarfile.open(archive, "r:gz") as tar:
-            tar.extractall(extract_dir, filter="data")
-        # every archive holds exactly one folder with checkpoint, pipeline.config and saved_model
+            # the training only needs the checkpoint, the exported model is more than half of the size
+            members = [member for member in tar if "saved_model" not in member.name.split("/")]
+            tar.extractall(extract_dir, members=members, filter="data")
+        # every archive holds exactly one folder with checkpoint and pipeline.config
         [model_dir] = os.listdir(extract_dir)
         os.makedirs("/weights", exist_ok=True)
         shutil.move(os.path.join(extract_dir, model_dir), os.path.join("/weights", weights_name))

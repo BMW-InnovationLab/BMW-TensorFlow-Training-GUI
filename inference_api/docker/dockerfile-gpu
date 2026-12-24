@@ -4,10 +4,10 @@ ENV PYTHONUNBUFFERED=1
 # the default GPU allocator of TensorFlow 2.22 fails with CUDA_ERROR_UNKNOWN on Docker Desktop (WSL 2)
 ENV TF_GPU_ALLOCATOR=cuda_malloc_async
 
-COPY docker/requirements.txt /tmp/requirements.txt
+COPY docker/requirements.txt docker/constraints.txt /tmp/
 # the tensorflow/tensorflow:2.22.1-gpu image is not usable: it contains CUDA 12.3 and cuDNN 8,
 # but TensorFlow 2.22.1 needs CUDA 12.5 and cuDNN 9, so it would silently run on the CPU
-RUN pip install --no-cache-dir "tensorflow[and-cuda]==2.22.1" -r /tmp/requirements.txt
+RUN pip install --no-cache-dir -c /tmp/constraints.txt "tensorflow[and-cuda]==2.22.1" -r /tmp/requirements.txt
 
 COPY src/main /main
 WORKDIR /main

@@ -4,8 +4,8 @@ LABEL maintainer="BMW InnovationLab"
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 
-COPY docker/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY docker/requirements.txt docker/constraints.txt /tmp/
+RUN pip install --no-cache-dir -c /tmp/constraints.txt -r /tmp/requirements.txt
 
 COPY ./ /docker_sdk_api
 WORKDIR /docker_sdk_api
