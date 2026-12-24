@@ -14,23 +14,19 @@ export class TensorboardTabService {
      */
     open(port: Observable<number>): Observable<void> {
         const tab = window.open('', '_blank');
-        if (tab) {
-            tab.opener = null;
-            tab.document.title = 'Tensorboard';
-            tab.document.body.textContent = 'Tensorboard is starting...';
+        if (!tab) {
+            return throwError(() => 'The browser blocked the Tensorboard tab, please allow popups for this page');
         }
+        tab.opener = null;
+        tab.document.title = 'Tensorboard';
+        tab.document.body.textContent = 'Tensorboard is starting...';
         return port.pipe(
             delay(4000), // tensorboard needs some time to start
             map((tensorboardPort) => {
-                const url = environment.url + tensorboardPort + '/';
-                if (tab) {
-                    tab.location.href = url;
-                } else {
-                    window.open(url);
-                }
+                tab.location.href = environment.url + tensorboardPort + '/';
             }),
             catchError((error) => {
-                tab?.close();
+                tab.close();
                 return throwError(() => error);
             }));
     }

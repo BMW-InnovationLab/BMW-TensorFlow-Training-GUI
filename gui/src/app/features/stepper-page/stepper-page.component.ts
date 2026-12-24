@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, HostListener, OnInit, ViewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {PrepareDatasetComponent} from './components/prepare-dataset/prepare-dataset.component';
 import {GeneralSettingsComponent} from './components/general-settings/general-settings.component';
 import {HyperParametersComponent} from './components/hyper-parameters/hyper-parameters.component';
@@ -32,7 +32,7 @@ import {DownloadableModels} from '../../core/domain/models/downloadable-models';
     standalone: false,
     changeDetection: ChangeDetectionStrategy.Eager
 })
-export class StepperPageComponent implements OnInit {
+export class StepperPageComponent implements OnInit, OnDestroy {
     @ViewChild(PrepareDatasetComponent) prepareDataset!: PrepareDatasetComponent;
     @ViewChild(GeneralSettingsComponent) generalSettings!: GeneralSettingsComponent;
     @ViewChild(HyperParametersComponent) hyperParameters!: HyperParametersComponent;
@@ -60,6 +60,8 @@ export class StepperPageComponent implements OnInit {
     contentAdvanced: ContentAdvanced = {
         content: ''
     };
+    private startedJobName = '';
+    private destroyed = false;
     private basicConfig: BasicConfig = {
         num_classes: null,
         batch_size: null,
@@ -92,6 +94,17 @@ export class StepperPageComponent implements OnInit {
         this.initPage();
     }
 
+    ngOnDestroy() {
+        this.destroyed = true;
+    }
+
+    // requests continue after the page was left, they must not take the user away from another page
+    private showJobs() {
+        if (!this.destroyed) {
+            this.router.navigate(['/jobs']);
+        }
+    }
+
     private initPage() {
         return forkJoin([
             this.dataGetterFirstApi.getFinishedJobs()
@@ -115,7 +128,7 @@ export class StepperPageComponent implements OnInit {
 
     public cancel(): void {
         const removeJob: RemoveJob = {
-            name: this.generalSettings.generalSettingsForm.getRawValue().name
+            name: this.startedJobName
         };
         this.dataSenderFirstApi.removeJob(removeJob)
             .subscribe(() => {
@@ -133,8 +146,13 @@ export class StepperPageComponent implements OnInit {
             labels_type: this.prepareDataset.prepareDatasetForm.getRawValue().dataset_label_type
         };
         this.step2NextButtonLoading = true;
+        // the answer is only valid for the current values
+        this.prepareDataset.setLocked(true);
         this.dataSenderFirstApi.validateDataset(datasetValidation)
-            .pipe(finalize(() => this.step2NextButtonLoading = false))
+            .pipe(finalize(() => {
+                this.step2NextButtonLoading = false;
+                this.prepareDataset.setLocked(false);
+            }))
             .subscribe((res) => {
                 if (!res.success) {
                     this.message.error('Dataset Invalid!', {
@@ -179,7 +197,8 @@ export class StepperPageComponent implements OnInit {
 
         this.configContent.network_architecture = this.generalSettings.generalSettingsForm.getRawValue().network_architecture;
         this.configContent.model_name = this.generalSettings.generalSettingsForm.getRawValue().name;
-        this.generalSettings.disableAllInputParams();
+        this.startedJobName = newJob.name;
+        this.generalSettings.generalSettingsForm.disable({emitEvent: false});
         this.step2PreviousButtonDisabled = true;
         this.step2NextButtonLoading = true;
 
@@ -220,7 +239,7 @@ export class StepperPageComponent implements OnInit {
                 if (jobStarted) {
                     this.dataSenderFirstApi.removeJob({name: newJob.name}).subscribe();
                 }
-                this.router.navigate(['/jobs']);
+                this.showJobs();
             });
     }
 
@@ -241,7 +260,8 @@ export class StepperPageComponent implements OnInit {
 
     done(): void {
         // the values of the other mode must not be used when the visible form is invalid
-        const form = this.switchState ? this.advancedHyperParameters : this.hyperParameters;
+        const advanced = this.switchState;
+        const form = advanced ? this.advancedHyperParameters : this.hyperParameters;
         if (this.doneButtonLoading || !form.submitForm()) {
             return;
         }
@@ -256,8 +276,7 @@ export class StepperPageComponent implements OnInit {
         this.basicConfig.network_architecture = this.generalSettings.generalSettingsForm.getRawValue().network_architecture;
         this.basicConfig.training_steps = Number(this.hyperParameters.hyperParameterForm.getRawValue().trainingSteps);
         this.basicConfig.eval_steps = this.hyperParameters.hyperParameterForm.getRawValue().evalSteps;
-        this.basicConfig.name = this.generalSettings.generalSettingsForm.getRawValue().name;
-        this.basicConfig.network_architecture = this.generalSettings.generalSettingsForm.getRawValue().network_architecture;
+        this.basicConfig.name = this.startedJobName;
 
         this.basicConfig.checkpoint_name = this.generalSettings.checked ?
             this.generalSettings.generalSettingsForm.getRawValue().checkPoints : null;
@@ -283,7 +302,7 @@ export class StepperPageComponent implements OnInit {
         };
 
         let configuration: Observable<ApiResponse>;
-        if (this.switchState) {
+        if (advanced) {
             this.contentAdvanced.content = this.advancedHyperParameters.advancedHyperParametersForm.getRawValue().configContent;
             configuration = this.dataSenderSecondApi.advancedConfigPost(this.contentAdvanced, apiPort);
         } else {
@@ -295,13 +314,13 @@ export class StepperPageComponent implements OnInit {
             .pipe(
                 concatMap(() => configuration),
                 concatMap((message) => message.success ?
-                    this.dataSenderSecondApi.startTraining(this.switchState ? advancedConfig : this.basicConfig, apiPort) :
+                    this.dataSenderSecondApi.startTraining(advanced ? advancedConfig : this.basicConfig, apiPort) :
                     throwError(() => 'Configuration Content Is Invalid!')),
                 finalize(() => this.doneButtonLoading = false))
             .subscribe(() => {
                 this.current += 1;
                 this.changeContent();
-                this.router.navigate(['/jobs']);
+                this.showJobs();
             }, (error) => this.message.error(error));
     }
 

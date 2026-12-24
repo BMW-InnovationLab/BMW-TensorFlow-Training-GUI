@@ -68,7 +68,8 @@ export class JobItemComponent implements OnInit, OnDestroy {
             return;
         }
 
-        const url: string = this.URL + specificJobDownloadableModelValue + '/' + this.item.name + '.zip';
+        const url: string = this.URL + encodeURIComponent(specificJobDownloadableModelValue)
+            + '/' + encodeURIComponent(this.item.name + '.zip');
         window.open(url);
     }
 

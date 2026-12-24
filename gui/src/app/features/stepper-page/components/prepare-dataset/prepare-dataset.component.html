@@ -44,7 +44,7 @@
         <nz-form-control [nzErrorTip]="trainingErrorTpl" nzFlex="1" nzHasFeedback>
             <nz-input-number
                     (ngModelChange)="changeTesting()"
-                    [nzMax]="100"
+                    [nzMax]="99"
                     [nzMin]="1"
                     [nzParser]="parserPercent"
                     [nzStep]="1"
@@ -66,7 +66,7 @@
         <nz-form-label nzFlex="1">Testing (%) :</nz-form-label>
         <nz-form-control [nzErrorTip]="testingErrorTpl" nzFlex="1" nzHasFeedback>
             <nz-input-number
-                    [nzMax]="100"
+                    [nzMax]="99"
                     [nzMin]="1"
                     [nzParser]="parserPercent"
                     [nzStep]="1"

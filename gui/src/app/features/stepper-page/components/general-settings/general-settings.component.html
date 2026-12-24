@@ -1,8 +1,7 @@
 <form (ngSubmit)="submitForm()" [formGroup]="generalSettingsForm" nz-form nzLayout="vertical"
       style="justify-content: space-between; display: flex; flex-wrap: wrap">
 
-    <nz-form-item [ngStyle]="{'pointer-events' : containerNameDisabled === true ? 'none' : 'auto'}"
-                  class="form-item">
+    <nz-form-item class="form-item">
         <nz-form-label nzFlex="1">Container Name :</nz-form-label>
         <nz-form-control [nzErrorTip]="userErrorTpl" nzFlex="1" nzHasFeedback nzValidatingTip="Validating...">
             <input (keydown)="excludedCharacters($event)"
@@ -15,6 +14,9 @@
                 }
                 @if (control.hasError('duplicated')) {
                     The container name is redundant!
+                }
+                @if (control.hasError('characters')) {
+                    The characters / \ ^ [ ] | ` are not allowed!
                 }
             </ng-template>
         </nz-form-control>
@@ -31,12 +33,14 @@
                 @if (control.hasError('required')) {
                     Please input the author name!
                 }
+                @if (control.hasError('characters')) {
+                    The characters / \ ^ [ ] | ` are not allowed!
+                }
             </ng-template>
         </nz-form-control>
     </nz-form-item>
 
-    <nz-form-item [ngStyle]="{'pointer-events' : gpusCountDisabled === true ? 'none' : 'auto'}"
-                  style="width: 100%; display: block;">
+    <nz-form-item style="width: 100%; display: block;">
         <nz-form-label nzFlex="1">Architecture :</nz-form-label>
         <nz-form-control [nzErrorTip]="gpuErrorTpl" nzFlex="1" nzHasFeedback>
             <!--        TODO: change multiple selection to single selection later-->
@@ -89,8 +93,7 @@
         </nz-form-control>
     </nz-form-item>
 
-    <nz-form-item [ngStyle]="{'pointer-events' : networksDisabled === true ? 'none' : 'auto'}"
-                  style="width: 100%; display: block;">
+    <nz-form-item style="width: 100%; display: block;">
         <nz-form-label nzFlex="1">Networks :</nz-form-label>
         <nz-form-control [nzErrorTip]="networkErrorTpl" nzFlex="1" nzHasFeedback>
             <nz-select formControlName="network_architecture"
@@ -108,8 +111,7 @@
         </nz-form-control>
     </nz-form-item>
 
-    <nz-form-item [hidden]="!checked" [ngStyle]="{'pointer-events' : checkpointsDisabled === true ? 'none' : 'auto'}"
-                  style="width: 100%; display: block;">
+    <nz-form-item [hidden]="!checked" style="width: 100%; display: block;">
         <nz-form-label nzFlex="1">Available Checkpoints :</nz-form-label>
         <nz-form-control [nzErrorTip]="checkpointErrorTpl" nzFlex="1" nzHasFeedback>
             <nz-select (click)="getCheckpoints()"
@@ -131,4 +133,5 @@
     </nz-form-item>
 </form>
 
-<label [(ngModel)]="checked" (ngModelChange)="checkPointsValidator()" nz-checkbox>From checkpoint</label>
+<label [(ngModel)]="checked" (ngModelChange)="checkPointsValidator()"
+       [nzDisabled]="generalSettingsForm.disabled" nz-checkbox>From checkpoint</label>

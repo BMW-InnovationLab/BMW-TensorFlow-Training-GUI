@@ -12,6 +12,6 @@ RUN pip install --no-cache-dir "tensorflow[and-cuda]==2.22.1" -r /tmp/requiremen
 COPY src/main /main
 WORKDIR /main
 
-HEALTHCHECK CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4343/openapi.json', timeout=10)"]
+HEALTHCHECK CMD ["python", "-c", "from http.client import HTTPConnection as C; c = C('127.0.0.1', 4343, timeout=10); c.request('GET', '/openapi.json'); exit(c.getresponse().status != 200)"]
 
 CMD ["uvicorn", "start:app", "--host", "0.0.0.0", "--port", "4343"]

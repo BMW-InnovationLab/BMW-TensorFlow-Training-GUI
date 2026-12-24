@@ -42,7 +42,7 @@
                                        style="float: left; margin-right: 1em"
                                 >Allow Memory Growth</label>
                             }
-                            <nz-switch [ngModel]="switchState" (ngModelChange)="switch()" nzCheckedChildren="Advanced"
+                            <nz-switch [ngModel]="switchState" (ngModelChange)="switch()" [nzDisabled]="doneButtonLoading" nzCheckedChildren="Advanced"
                                        nzUnCheckedChildren="Basic" style="float: right"></nz-switch>
                     </nz-card>
                 </div>

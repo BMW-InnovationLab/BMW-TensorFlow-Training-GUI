@@ -63,6 +63,7 @@ services:
       - no-new-privileges:true
 
   inference_api:
+    restart: on-failure
     image: tf2_inference_api_cpu:latest
     ports:
     - "127.0.0.1:4343:4343"
@@ -71,7 +72,7 @@ services:
     mem_limit: 8g
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:size=1g
       - /main/logs:size=64m
     cap_drop:
       - ALL

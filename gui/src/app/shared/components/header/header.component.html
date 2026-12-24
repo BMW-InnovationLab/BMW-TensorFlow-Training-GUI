@@ -127,7 +127,7 @@
             @for (model of downloadableModelsKeys; track model; let i = $index) {
                 <nz-list-item class="list-item">
                     <a style="color: black; margin: 0 auto"
-                       [href]="modelsUrl + downloadableModelsValues[i] + '/' + downloadableModelsKeys[i]">
+                       [href]="makeUrl(i)">
                       <span style="font-weight: bold ">
                         {{ downloadableModelsKeys[i].slice(0, -4) }}</span>
                         <span> | </span>

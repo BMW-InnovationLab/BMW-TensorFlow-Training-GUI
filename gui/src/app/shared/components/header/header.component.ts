@@ -108,6 +108,6 @@ export class HeaderComponent implements OnInit, OnChanges {
     }
 
     public makeUrl(index: number) {
-        return this.modelsUrl + encodeURIComponent(this.downloadableModelsValues[index]) + '/' + this.downloadableModelsKeys[index];
+        return this.modelsUrl + encodeURIComponent(this.downloadableModelsValues[index]) + '/' + encodeURIComponent(this.downloadableModelsKeys[index]);
     }
 }

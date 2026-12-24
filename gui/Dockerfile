@@ -29,6 +29,6 @@ COPY --from=builder /ng-app/dist /usr/share/nginx/html
 
 USER 101
 
-HEALTHCHECK CMD ["wget", "-q", "--spider", "http://127.0.0.1:4200/"]
+HEALTHCHECK CMD ["wget", "-q", "-Y", "off", "--spider", "http://127.0.0.1:4200/"]
 
 CMD ["nginx", "-g", "daemon off;"]
