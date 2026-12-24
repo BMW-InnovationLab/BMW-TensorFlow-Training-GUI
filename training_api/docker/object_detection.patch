@@ -1,0 +1,48 @@
+diff --git a/research/object_detection/inputs.py b/research/object_detection/inputs.py
+index 03b68a85e..02b0a8d48 100644
+--- a/research/object_detection/inputs.py
++++ b/research/object_detection/inputs.py
+@@ -21,7 +21,10 @@ from __future__ import print_function
+ import functools
+ 
+ import tensorflow.compat.v1 as tf
+-from tensorflow.compat.v1 import estimator as tf_estimator
++try:
++  from tensorflow.compat.v1 import estimator as tf_estimator
++except ImportError:  # Estimators were removed in TF 2.16, only TF1 training needs them.
++  tf_estimator = None
+ from object_detection.builders import dataset_builder
+ from object_detection.builders import image_resizer_builder
+ from object_detection.builders import model_builder
+diff --git a/research/object_detection/meta_architectures/deepmac_meta_arch.py b/research/object_detection/meta_architectures/deepmac_meta_arch.py
+index fb85f1e0f..a1217aee2 100644
+--- a/research/object_detection/meta_architectures/deepmac_meta_arch.py
++++ b/research/object_detection/meta_architectures/deepmac_meta_arch.py
+@@ -25,7 +25,10 @@ from object_detection.utils import spatial_transform_ops
+ from object_detection.utils import tf_version
+ 
+ if tf_version.is_tf2():
+-  import tensorflow_io as tfio  # pylint:disable=g-import-not-at-top
++  try:
++    import tensorflow_io as tfio  # pylint:disable=g-import-not-at-top
++  except ImportError:  # only DeepMAC needs it and its last release targets TF 2.16.
++    tfio = None
+ 
+ 
+ INSTANCE_EMBEDDING = 'INSTANCE_EMBEDDING'
+diff --git a/research/object_detection/model_lib.py b/research/object_detection/model_lib.py
+index 27a3816fc..93284f813 100644
+--- a/research/object_detection/model_lib.py
++++ b/research/object_detection/model_lib.py
+@@ -23,7 +23,10 @@ import functools
+ import os
+ 
+ import tensorflow.compat.v1 as tf
+-from tensorflow.compat.v1 import estimator as tf_estimator
++try:
++  from tensorflow.compat.v1 import estimator as tf_estimator
++except ImportError:  # Estimators were removed in TF 2.16, only TF1 training needs them.
++  tf_estimator = None
+ import tensorflow.compat.v2 as tf2
+ import tf_slim as slim
+ 

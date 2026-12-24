@@ -2,7 +2,7 @@
 
 # Tensorflow 2 Object Detection Training GUI for Linux
 
-Updated for CUDA 11 and Tensorflow 2!!!
+Updated for Tensorflow 2.22 and CUDA 12!!!
 
 This repository allows you to get started with training a State-of-the-art Deep Learning model with little to no configuration needed!  You provide your labeled dataset and you can start the training right away and monitor it with TensorBoard. 
 You can even test your model with our built-in Inference REST API. Training with TensorFlow has never been so easy.
@@ -10,7 +10,7 @@ You can even test your model with our built-in Inference REST API. Training with
 You can also use our [BMW-Labeltool-lite](https://github.com/BMW-InnovationLab/BMW-Labeltool-Lite.git) to label your dataset. The images and labels can be used directly for training. 
 
 - This repository is based on [Tensorflow Object Detection API](https://github.com/tensorflow/models/tree/master/research/object_detection)
-- The tensorflow version used is in this repo is **2.5.0**
+- The tensorflow version used in this repo is **2.22.1**
 - All supported networks in this project are taken from the [tensorflow model zoo](https://github.com/tensorflow/models/blob/master/research/object_detection/g3doc/tf2_detection_zoo.md)
 - All training are made using pre-trained network weights.
 - The pre-trained weights that you can use out of the box are based on the COCO dataset. 
@@ -34,7 +34,7 @@ You can also use our [BMW-Labeltool-lite](https://github.com/BMW-InnovationLab/B
 - Ubuntu 22.04 or later
 - Docker Engine 28 or later (older versions let other machines of the same network reach ports that are published on `127.0.0.1`)
 - Docker Compose plugin (`docker compose`, the old `docker-compose` 1.x does not work)
-- For GPU training: NVIDIA Drivers and the NVIDIA Container Toolkit
+- For GPU training: NVIDIA Drivers (version 525 or later, needed by CUDA 12) and the NVIDIA Container Toolkit
 
 
 ## Setting Up Project Requirements Automated
@@ -366,6 +366,8 @@ Our [tensorboard document](./docs/Tensorboard.md) helps you find your way more e
 
 
 
+- The suggested learning rate is the one of the original network, which was trained with large batches. With a batch size of 1 a lower learning rate (for example `0.02` instead of `0.08`) or a larger batch size usually gives better results. If the learning rate is too high for the training to work, the job does not finish and the reason is shown in its logs.
+
 - In general settings, choose carefully the container name because choosing a name used by another container will cause errors.
 
   ![](./documentation_images/name-error.png)
@@ -397,7 +399,8 @@ proxy_set_header Origin "";
 
 ### Updating from an earlier version
 
-Let running jobs finish or stop them before you update. Jobs that were started by an earlier version use ports the GUI no longer forwards.
+- Let running jobs finish or stop them before you update. Jobs that were started by an earlier version use ports the GUI no longer forwards.
+- Build all images again (see [Build the Solution](#build-the-solution)), the sources do not work with the old images.
 
 <br><br>
 
@@ -405,7 +408,7 @@ Let running jobs finish or stop them before you update. Jobs that were started b
 
 To change the docker-sdk default port `2222` to any other port of your choice:
 
-- change the uvicorn port inside `docker_sdk_api/docker/Dockerfile` to the port of your choice
+- change the uvicorn port and the port of the health check inside `docker_sdk_api/docker/Dockerfile` to the port of your choice
 
   ![](./documentation_images/docker-sdk-port.png)
 

@@ -1,0 +1,2 @@
+# git apply in the training_api Dockerfiles fails on CRLF line endings
+training_api/docker/object_detection.patch text eol=lf

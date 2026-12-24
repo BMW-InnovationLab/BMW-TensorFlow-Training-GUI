@@ -32,7 +32,6 @@ class LabelsToCsvConverterService(AbstractLabelsToCsvConverterService):
     def __init__(self, path: PathService):
         self.path: Paths = path.get_paths()
         self.converter_instances: Dict[str, AbstractConverterService] = {}
-        self.converter_mappings: Dict[str, AbstractConverterService] = {}
         self._initialize_mappings_()
 
     def _initialize_mappings_(self) -> None:
@@ -44,11 +43,7 @@ class LabelsToCsvConverterService(AbstractLabelsToCsvConverterService):
     # factory design pattern
     def convert_to_csv(self, labels_info: LabelsInformation) -> AbstractConverterService:
         format_name: str = labels_info.labels_type.lower()
-        if format_name in self.converter_instances:
-            return self.converter_mappings.get(format_name.lower())
-
-        else:
-            converter: AbstractConverterService = self.network_mappings.get(format_name)(self.path)
-            self.converter_instances[format_name] = converter
-            return converter.convert_to_csv()
+        if format_name not in self.converter_instances:
+            self.converter_instances[format_name] = self.network_mappings.get(format_name)(self.path)
+        return self.converter_instances[format_name].convert_to_csv()
 

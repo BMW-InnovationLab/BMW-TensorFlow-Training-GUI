@@ -15,7 +15,7 @@ class PathService(AbstractPathService):
     def __init__(self):
         with open("./assets/paths.json", 'r') as paths_file:
             json_path = json.load(paths_file)
-            self.paths: Paths = Paths.parse_obj(json_path)
+            self.paths: Paths = Paths.model_validate(json_path)
 
     def get_paths(self) -> Paths:
         return self.paths

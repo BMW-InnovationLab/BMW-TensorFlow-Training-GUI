@@ -1,0 +1,4 @@
+lvis==0.5.3
+tf-keras==2.22.0
+# 1.1.0, the last version on PyPI, does not work with TensorFlow 2.22
+tf-slim @ https://github.com/google-research/tf-slim/archive/0567dd1c71f59717680b3d7e9ff9282ab699f30d.tar.gz

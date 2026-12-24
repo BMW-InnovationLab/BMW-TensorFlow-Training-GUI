@@ -30,8 +30,7 @@ class ServableExportService(AbstractServableExportService):
 
     def _create_servable_dir(self, network_architecture: str) -> None:
         servable_dir: str = os.path.join(self.path.servable_dir, network_architecture)
-        if not os.path.exists(servable_dir) and not os.path.isdir(servable_dir):
-            os.mkdir(servable_dir)
+        os.makedirs(servable_dir, exist_ok=True)
 
     def save_servable_model(self, network_info: NetworkInformation) -> None:
         zip_file_name: str = network_info.model_name

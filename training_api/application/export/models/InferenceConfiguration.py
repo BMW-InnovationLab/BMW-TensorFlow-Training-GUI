@@ -1,3 +1,5 @@
+from typing import Optional
+
 from pydantic import BaseModel
 
 
@@ -10,5 +12,5 @@ class InferenceConfiguration(BaseModel):
     inference_engine_name: str = "tensorflow2_detection"
     framework: str = "tensorflow"
     type: str = "detection"
-    network: str = None
-    number_of_classes: int = None
+    network: Optional[str] = None
+    number_of_classes: Optional[int] = None

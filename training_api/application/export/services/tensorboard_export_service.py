@@ -1,6 +1,5 @@
 import os
 import shutil
-from distutils.dir_util import copy_tree
 
 from application.paths.services.path_service import PathService
 from domain.exceptions.export_exception import PathNotFound
@@ -36,12 +35,10 @@ class TensorboardExportService(AbstractTensorboardExportService):
             if os.path.exists(model_tensorboard) and os.path.isdir(model_tensorboard):
                 shutil.rmtree(model_tensorboard)
 
-            eval_dir: str = os.path.join(model_tensorboard, "eval")
-            train_dir: str = os.path.join(model_tensorboard, "train")
-            os.makedirs(eval_dir)
-            os.makedirs(train_dir)
-
-            copy_tree(os.path.join(model_tensorboard_export_dir, "eval"), eval_dir)
-            copy_tree(os.path.join(model_tensorboard_export_dir, "train"), train_dir)
+            # there are no eval logs after a training without evaluation
+            for logs in ("eval", "train"):
+                logs_dir: str = os.path.join(model_tensorboard_export_dir, logs)
+                if os.path.isdir(logs_dir):
+                    shutil.copytree(logs_dir, os.path.join(model_tensorboard, logs))
         except Exception as e:
             raise PathNotFound(additional_message=e.__str__(), path=model_tensorboard_export_dir)

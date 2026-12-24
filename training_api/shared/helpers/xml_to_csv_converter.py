@@ -1,4 +1,5 @@
 import glob
+import os
 import defusedxml.ElementTree as ET
 from typing import List, Dict, Any
 import random
@@ -12,6 +13,9 @@ Parameters
 path: str
       labels path
 
+images_path: str
+      images path
+
 
 
 Returns
@@ -22,9 +26,12 @@ Pandas Dataframe
 """
 
 
-def xml_to_csv(labels_path: str, column_name: List[str]) -> pd.DataFrame:
+def xml_to_csv(labels_path: str, images_path: str, column_name: List[str]) -> pd.DataFrame:
     xml_list: List[Dict[str, str]] = []
-    xml_files_list = glob.glob(labels_path + '/*.xml')
+    # labels without an image are ignored
+    images = {os.path.splitext(image)[0] for image in os.listdir(images_path)}
+    xml_files_list = [xml_file for xml_file in glob.glob(labels_path + '/*.xml')
+                      if os.path.splitext(os.path.basename(xml_file))[0] in images]
     random.shuffle(xml_files_list)
 
     for xml_file in xml_files_list:

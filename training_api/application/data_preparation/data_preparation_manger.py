@@ -12,7 +12,6 @@ from domain.exceptions.application_error import ApplicationError
 from domain.models.labels_information import LabelsInformation
 from domain.models.paths import Paths
 from domain.services.contract.abstract_tfrecord_manager import AbstractDataPreparationManager
-from application.data_preparation.services.dataset_cleaning_service import DatasetCleaningService
 
 
 class DataPreparationManager(AbstractDataPreparationManager):
@@ -24,23 +23,20 @@ class DataPreparationManager(AbstractDataPreparationManager):
     Methods
     -------
     create_tf_record(labels_info: LabelsInformation) -> None
-        Facade design to create tf record by cleaning dataset then converting it to csv file and splitting it
+        Facade design to create tf record by converting the dataset to csv file and splitting it
         and then generating tf records
     """
 
-    def __init__(self, path: PathService, dataset_cleaning: DatasetCleaningService,
-                 dataset_splitter: DatasetSplitterService,
+    def __init__(self, path: PathService, dataset_splitter: DatasetSplitterService,
                  labels_to_csv_converter: LabelsToCsvConverterService, pbtxt_generator: PbtxtGeneratorService,
                  tfrecords_generator: TfRecordGeneratorService):
         self.path: Paths = path.get_paths()
-        self.dataset_cleaning = dataset_cleaning
         self.dataset_splitter = dataset_splitter
         self.labels_to_csv_converter = labels_to_csv_converter
         self.pbtxt_generator = pbtxt_generator
         self.tfrecords_generator = tfrecords_generator
 
     def _create_csv_files(self, labels_info: LabelsInformation) -> None:
-        self.dataset_cleaning.clean_dataset(labels_info=labels_info)
         labels_df: pd.DataFrame = self.labels_to_csv_converter.convert_to_csv(labels_info=labels_info)
         self.dataset_splitter.split_dataset(labels_df=labels_df, labels_info=labels_info)
 

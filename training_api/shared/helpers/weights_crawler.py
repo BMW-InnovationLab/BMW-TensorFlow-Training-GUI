@@ -3,8 +3,8 @@ import urllib.request
 import tarfile
 import os
 import shutil
+import tempfile
 
-from distutils.dir_util import copy_tree
 from typing import Dict, List
 
 """
@@ -41,17 +41,16 @@ def get_url_weight_dict() -> List[Dict]:
 def download_weight(weights_name: str, weight_url: str):
     print("Downloading " + str(weights_name), flush=True)
 
-    urllib.request.urlretrieve(weight_url, "./test.tar.gz")
-    tar = tarfile.open("./test.tar.gz", "r:gz")
-    tar.extractall()
-    tar.close()
-    all_subdirs = [d for d in os.listdir('.') if os.path.isdir(d)]
-    latest_subdir = min(all_subdirs, key=os.path.getmtime)
-    src_path = os.path.join(".", latest_subdir)
-    dest_path = os.path.join("/weights", weights_name)
-    copy_tree(src_path, dest_path)
-    shutil.rmtree(src_path)
-    os.remove("./test.tar.gz")
+    with tempfile.TemporaryDirectory() as download_dir:
+        archive = os.path.join(download_dir, "weights.tar.gz")
+        urllib.request.urlretrieve(weight_url, archive)
+        extract_dir = os.path.join(download_dir, "extracted")
+        with tarfile.open(archive, "r:gz") as tar:
+            tar.extractall(extract_dir, filter="data")
+        # every archive holds exactly one folder with checkpoint, pipeline.config and saved_model
+        [model_dir] = os.listdir(extract_dir)
+        os.makedirs("/weights", exist_ok=True)
+        shutil.move(os.path.join(extract_dir, model_dir), os.path.join("/weights", weights_name))
 
 
 if __name__ == "__main__":
