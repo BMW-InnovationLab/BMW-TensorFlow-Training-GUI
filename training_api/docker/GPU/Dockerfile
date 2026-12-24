@@ -50,6 +50,9 @@ RUN mkdir -p /weights && python weights_crawler.py && chmod -R a+rX /weights
 COPY ./ /training_api
 WORKDIR /training_api
 
+# not needed any more, its bundled packages are often reported as vulnerable
+RUN pip uninstall -y pip
+
 # the docker_sdk starts the jobs with its own user, so any user has to be able to write here
 RUN mkdir /assets && chmod 1777 /assets
 ENV HOME=/tmp

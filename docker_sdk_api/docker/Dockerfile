@@ -10,6 +10,9 @@ RUN pip install --no-cache-dir -c /tmp/constraints.txt -r /tmp/requirements.txt
 COPY ./ /docker_sdk_api
 WORKDIR /docker_sdk_api
 
+# not needed any more, its bundled packages are often reported as vulnerable
+RUN pip uninstall -y pip
+
 # run_cpu.yml and run_gpu.yml replace it with the owner of the mounted folders
 USER 1000:1000
 

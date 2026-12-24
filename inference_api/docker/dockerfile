@@ -10,6 +10,9 @@ WORKDIR /main
 # the log files are written by whatever user the container runs as
 RUN mkdir -p logs && chmod 1777 logs
 
+# not needed any more, its bundled packages are often reported as vulnerable
+RUN pip uninstall -y pip
+
 # run_cpu.yml and run_gpu.yml replace it with the owner of the mounted folders
 USER 1000:1000
 
