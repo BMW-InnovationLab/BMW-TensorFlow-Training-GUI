@@ -1,5 +1,5 @@
-import {Component, OnInit} from '@angular/core';
-import {FormBuilder, FormGroup, Validators} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {FormBuilder, Validators} from '@angular/forms';
 import {DataGetterFirstApiService} from '../../../../core/services/data-getter-first-api.service';
 import {DataSenderFirstApiService} from '../../../../core/services/data-sender-first-api.service';
 import {DatasetLabelTypes} from '../../../../core/domain/models/dataset-label-types';
@@ -8,23 +8,23 @@ import {NzMessageService} from "ng-zorro-antd/message";
 @Component({
     selector: 'app-prepare-dataset',
     templateUrl: './prepare-dataset.component.html',
-    styleUrls: ['./prepare-dataset.component.css']
+    styleUrl: './prepare-dataset.component.css',
+    standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class PrepareDatasetComponent implements OnInit {
-    public prepareDatasetForm: FormGroup;
+    public readonly prepareDatasetForm = inject(FormBuilder).nonNullable.group({
+        dataset_name: ['', [Validators.required]],
+        dataset_label_type: ['', [Validators.required]],
+        training: [80, [Validators.required]],
+        testing: [20, [Validators.required]]
+    });
     public availableFiles: string[] = [];
     public labelTypes: string[] = [];
 
-    constructor(private fb: FormBuilder,
-                private dataGetterFirstApi: DataGetterFirstApiService,
+    constructor(private dataGetterFirstApi: DataGetterFirstApiService,
                 private message: NzMessageService,
                 private dataSenderFirstApiService: DataSenderFirstApiService) {
-        this.prepareDatasetForm = this.fb.group({
-            dataset_name: ['', [Validators.required]],
-            dataset_label_type: ['', [Validators.required]],
-            training: [80, [Validators.required]],
-            testing: [20, [Validators.required]]
-        });
     }
 
     ngOnInit(): void {
@@ -34,23 +34,28 @@ export class PrepareDatasetComponent implements OnInit {
         }, error => this.message.error(error));
     }
 
-    parserPercent = (value: string) => value.replace(/[.]\d*/, '');
+    parserPercent = (value: string) => parseInt(value, 10);
 
     public submitForm(): boolean {
-        for (const key in this.prepareDatasetForm.controls) {
-            this.prepareDatasetForm.controls[key].markAsDirty();
-            this.prepareDatasetForm.controls[key].updateValueAndValidity();
+        for (const control of Object.values(this.prepareDatasetForm.controls)) {
+            control.markAsDirty();
+            control.updateValueAndValidity();
         }
         return this.prepareDatasetForm.valid;
     }
 
     public changeTesting() {
-        this.prepareDatasetForm.controls.testing.setValue(100 - this.prepareDatasetForm.value.training);
+        this.prepareDatasetForm.controls.testing.setValue(100 - this.prepareDatasetForm.getRawValue().training);
     }
 
     onDatasetFolderSelection() {
+        this.labelTypes = [];
+        this.prepareDatasetForm.controls.dataset_label_type.reset();
+        if (!this.prepareDatasetForm.getRawValue().dataset_name) {
+            return;
+        }
         const datasetLabelTypes: DatasetLabelTypes = {
-            dataset_name: this.prepareDatasetForm.value.dataset_name
+            dataset_name: this.prepareDatasetForm.getRawValue().dataset_name
         };
         this.dataSenderFirstApiService.labelTypes(datasetLabelTypes).subscribe(res => {
             this.labelTypes = res;

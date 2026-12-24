@@ -7,7 +7,9 @@
     <nz-content>
 
         <div class="bg"></div>
-        <div *ngIf="windowHeight && mobile" class="bg-1"></div>
+        @if (windowHeight && mobile) {
+            <div class="bg-1"></div>
+        }
 
         <app-job-search [jobs]="allJobs"
                         (searchResults)="showFiltered($event)"></app-job-search>
@@ -18,15 +20,16 @@
                  nzOffset="3"
                  nzSpan="18">
                 <nz-list nzGrid nzItemLayout="vertical">
-                    <nz-list-item *ngFor="let job of displayList">
-                        <app-job-item (jobRemoved)=onJobRemove($event)
-                                      (logsRequested)=logsButton($event)
-                                      [downloadableModels]="downloadableModels"
-                                      [finishedJobs]="finishedJobs"
-                                      [item]="job"
-                                      class="card"
-                        ></app-job-item>
-                    </nz-list-item>
+                    @for (job of displayList; track job.name) {
+                        <nz-list-item>
+                            <app-job-item (jobRemoved)=onJobRemove($event)
+                                          (logsRequested)=logsButton($event)
+                                          [downloadableModels]="downloadableModels"
+                                          [finishedJobs]="finishedJobs"
+                                          [item]="job"
+                                          class="card"></app-job-item>
+                        </nz-list-item>
+                    }
                 </nz-list>
                 <app-logs-modal (refresh)="handleRefreshMiddle()"
                                 [data]="logs"
@@ -39,9 +42,11 @@
                 ></nz-pagination>
             </div>
         </div>
-        <div *ngIf="allJobs.length === 0" class="no-running-jobs">
-            <app-not-found></app-not-found>
-        </div>
+        @if (jobsLoaded && allJobs.length === 0) {
+            <div class="no-running-jobs">
+                <app-not-found></app-not-found>
+            </div>
+        }
 
         <ng-template #DrawerTitle>
             <h1 class="drawer-title">Tensorboard Archives</h1>
@@ -52,19 +57,21 @@
                    [nzBodyStyle]="{'background-color': '#F6F6F8'}" nzWrapClassName="archive-drawer">
             <ng-container *nzDrawerContent>
                 <nz-list nzGrid nzItemLayout="vertical">
-                    <nz-empty nzNotFoundImage="../../../assets/images/empty.svg"
-                              [nzNotFoundContent]="archiveDrawerContentTpl"
-                              *ngIf="archivedJobs.length === 0">
-                        <ng-template #archiveDrawerContentTpl>
-                            <span>No Data</span>
-                        </ng-template>
-                    </nz-empty>
-                    <nz-list-item *ngFor="let job of archivedJobs">
-                        <app-archived-job-item (jobRemoved)=onArchivedJobRemove($event)
-                                               [job_name]="job"
-                                               class="card"
-                        ></app-archived-job-item>
-                    </nz-list-item>
+                    @if (archivedJobs.length === 0) {
+                        <nz-empty nzNotFoundImage="../../../assets/images/empty.svg"
+                                  [nzNotFoundContent]="archiveDrawerContentTpl">
+                            <ng-template #archiveDrawerContentTpl>
+                                <span>No Data</span>
+                            </ng-template>
+                        </nz-empty>
+                    }
+                    @for (job of archivedJobs; track job) {
+                        <nz-list-item>
+                            <app-archived-job-item (jobRemoved)=onArchivedJobRemove($event)
+                                                   [job_name]="job"
+                                                   class="card"></app-archived-job-item>
+                        </nz-list-item>
+                    }
                 </nz-list>
             </ng-container>
         </nz-drawer>

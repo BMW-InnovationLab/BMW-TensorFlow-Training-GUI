@@ -1,28 +1,32 @@
-import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {DataGetterFirstApiService} from '../../core/services/data-getter-first-api.service';
 import {DataSenderFirstApiService} from '../../core/services/data-sender-first-api.service';
 import {DataGetterSecondApiService} from '../../core/services/data-getter-second-api.service';
 import {NzMessageService} from 'ng-zorro-antd/message';
 import {forkJoin, fromEvent, Observable, Subscription} from 'rxjs';
-import {tap} from 'rxjs/operators';
+import {finalize, tap} from 'rxjs/operators';
 import {HeaderTitle} from '../../core/domain/enums/header-title';
-import {ContainerInfo} from "../../core/domain/models/container-info";
+import {ContainerInfo} from '../../core/domain/models/container-info';
+import {DownloadableModels} from '../../core/domain/models/downloadable-models';
 import {ArchiveDrawerActivationService} from "../../core/services/archive-drawer-activation.service";
 import {JobSearchComponent} from "./components/job-search/job-search.component";
 
 @Component({
     selector: 'app-jobs-page',
     templateUrl: './jobs-page.component.html',
-    styleUrls: ['./jobs-page.component.css']
+    styleUrl: './jobs-page.component.css',
+    standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class JobsPageComponent implements OnInit, OnDestroy {
-    @ViewChild(JobSearchComponent, {static: false}) searchComponent: JobSearchComponent;
+    @ViewChild(JobSearchComponent, {static: false}) searchComponent?: JobSearchComponent;
 
     public readonly title: HeaderTitle = HeaderTitle.DISPLAY;
     public readonly numberOfJobsPerPage = 4;
     public pageIndex = 1;
-    public downloadableModels: any;
+    public downloadableModels?: DownloadableModels;
     public allJobs: Array<ContainerInfo> = [];
+    public jobsLoaded = false;
     public displayList: Array<ContainerInfo> = [];
     public searchList: Array<ContainerInfo> = [];
     public finishedJobs: Array<string> = [];
@@ -32,13 +36,15 @@ export class JobsPageComponent implements OnInit, OnDestroy {
         specificLogsJobTitle: ''
     };
     public logs: Array<string> = [];
-    public mobile: boolean;
-    public windowHeight: boolean;
-    public archiveDrawerIsVisible: boolean;
-    public tensorboardArchivesSubscription: Subscription;
-    private interval;
-    private resizeObservable: Observable<Event>
-    private resizeSubscription: Subscription
+    public mobile = false;
+    public windowHeight = false;
+    public archiveDrawerIsVisible = false;
+    public tensorboardArchivesSubscription!: Subscription;
+    private readonly jobsBeingRemoved = new Set<string>();
+    private connected = true;
+    private interval?: ReturnType<typeof setInterval>;
+    private resizeObservable!: Observable<Event>;
+    private resizeSubscription!: Subscription;
 
     constructor(private dataGetterFirstApi: DataGetterFirstApiService,
                 private dataSenderFirstApi: DataSenderFirstApiService,
@@ -55,14 +61,6 @@ export class JobsPageComponent implements OnInit, OnDestroy {
             this.initializeScreenSettings()
         });
 
-        this.dataGetterFirstApi.getAllJobs()
-            .subscribe((allJobs) => {
-                this.allJobs = allJobs;
-                this.updatePage();
-            }, (error) => {
-                this.message.error(error);
-            });
-
         this.tensorboardArchivesSubscription = this.archiveDrawerActivation.onStatusUpdate().subscribe(status => {
             this.archiveDrawerIsVisible = status;
         });
@@ -77,9 +75,9 @@ export class JobsPageComponent implements OnInit, OnDestroy {
         this.resizeSubscription.unsubscribe()
     }
 
-    public page($event) {
+    public page($event: number) {
         this.pageIndex = $event;
-        this.updatePage();
+        this.paginate();
     }
 
     public logsButton(jobs: string) {
@@ -95,15 +93,17 @@ export class JobsPageComponent implements OnInit, OnDestroy {
     }
 
     public onJobRemove(jobs: string) {
-        let jobToRemove: ContainerInfo = this.allJobs.find(job => job.name == jobs)
-        const indexToRemove = this.allJobs.indexOf(jobToRemove);
-        this.allJobs.splice(indexToRemove, 1);
-        this.updatePage();
+        const jobToRemove = this.allJobs.find(job => job.name === jobs);
+        if (!jobToRemove) {
+            return;
+        }
+        this.jobsBeingRemoved.add(jobs);
+        this.showJobs(this.allJobs.filter(job => job !== jobToRemove));
         this.dataSenderFirstApi.removeJob({name: jobs})
+            .pipe(finalize(() => this.jobsBeingRemoved.delete(jobs)))
             .subscribe(() => {
             }, (error) => {
-                this.allJobs.unshift(jobToRemove);
-                this.updatePage();
+                this.showJobs([jobToRemove, ...this.allJobs]);
                 this.message.error(error);
             });
     }
@@ -136,21 +136,28 @@ export class JobsPageComponent implements OnInit, OnDestroy {
 
     private initPage = () => {
         return forkJoin([
+            this.dataGetterFirstApi.getAllJobs()
+                .pipe(tap((allJobs) => this.showJobs(allJobs.filter(job => !this.jobsBeingRemoved.has(job.name))))),
             this.dataGetterFirstApi.getFinishedJobs()
                 .pipe(tap((finishedJobs: string[]) => this.finishedJobs = finishedJobs)),
             this.dataGetterFirstApi.getDownloadableModels()
                 .pipe(tap((models) => this.downloadableModels = models)),
             this.dataGetterFirstApi.getArchivedJobs()
                 .pipe(tap((archivedJobs: string[]) => this.archivedJobs = archivedJobs))
-        ]).subscribe(() => this.updatePage(),
+        ]).subscribe(() => this.connected = true,
             (error) => {
-                this.message.error(error);
+                // this runs every 5 seconds, one message is enough
+                if (this.connected) {
+                    this.message.error(error);
+                }
+                this.connected = false;
             });
     }
 
-    private updatePage() {
-        this.searchComponent?.refreshFilter(this.allJobs);
-        this.paginate();
+    private showJobs(jobs: Array<ContainerInfo>) {
+        this.jobsLoaded = true;
+        this.allJobs = jobs;
+        this.searchComponent?.refreshFilter(jobs);
     }
 
     showFiltered($event: ContainerInfo[]) {
@@ -159,7 +166,9 @@ export class JobsPageComponent implements OnInit, OnDestroy {
     }
 
     private paginate() {
-        this.displayList = [...this.searchList].splice
-        ((this.pageIndex - 1) * this.numberOfJobsPerPage, this.numberOfJobsPerPage);
+        const lastPage = Math.max(Math.ceil(this.searchList.length / this.numberOfJobsPerPage), 1);
+        this.pageIndex = Math.min(this.pageIndex, lastPage);
+        const firstJob = (this.pageIndex - 1) * this.numberOfJobsPerPage;
+        this.displayList = this.searchList.slice(firstJob, firstJob + this.numberOfJobsPerPage);
     }
 }

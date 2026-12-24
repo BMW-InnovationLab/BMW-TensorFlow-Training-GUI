@@ -1,29 +1,32 @@
-import {Component, Input, OnInit} from '@angular/core';
-import {FormBuilder, FormControl, FormGroup, ValidationErrors, Validators} from '@angular/forms';
+import {ChangeDetectionStrategy, Component, inject, Input, OnInit} from '@angular/core';
+import {AbstractControl, FormBuilder, ValidationErrors, Validators} from '@angular/forms';
 import {DataGetterFirstApiService} from '../../../../core/services/data-getter-first-api.service';
 import {forkJoin, Observable, Observer} from 'rxjs';
 import {DataSenderFirstApiService} from '../../../../core/services/data-sender-first-api.service';
+
+import {distinctUntilChanged, tap} from 'rxjs/operators';
+import {NzMessageService} from 'ng-zorro-antd/message';
 import {ContainerInfo} from '../../../../core/domain/models/container-info';
 
-import {tap} from 'rxjs/operators';
-import {NzMessageService} from "ng-zorro-antd/message";
+// the same range as in docker_sdk_api/shared/helpers/job_ports.py
+const FIRST_JOB_PORT = 20000;
+const LAST_JOB_PORT = 20999;
 
 @Component({
     selector: 'app-general-settings',
     templateUrl: './general-settings.component.html',
-    styleUrls: ['./general-settings.component.css']
+    styleUrl: './general-settings.component.css',
+    standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 
 export class GeneralSettingsComponent implements OnInit {
     @Input() runningJobs: Array<ContainerInfo> = [];
-    @Input() downloadableModelsKey = [];
-    public generalSettingsForm: FormGroup;
-    public availableGPUs: any = [];
+    @Input() downloadableModelsKey: string[] = [];
     public availableGPUsKeys: Array<number> = [];
     public availableGPUsValues: Array<string> = [];
-    public selectedGPUs: Array<number> = [];
     public networksList: Array<string> = [];
-    public checkpointsList: any;
+    public checkpointsList: Array<string> = [];
     public containerNameDisabled = false;
     public gpusCountDisabled = false;
     public weightTypeDisabled = false;
@@ -31,43 +34,40 @@ export class GeneralSettingsComponent implements OnInit {
     public checkpointsDisabled = false;
     public checked = false;
 
-    constructor(private fb: FormBuilder,
-                private dataGetterFirstApi: DataGetterFirstApiService,
+    private readonly fb = inject(FormBuilder).nonNullable;
+
+    constructor(private dataGetterFirstApi: DataGetterFirstApiService,
                 private message: NzMessageService,
                 private dataSenderFirstApi: DataSenderFirstApiService) {
-        this.generalSettingsForm = this.fb.group({
-            name: ['', [Validators.required], [this.userNameAsyncValidator]],
-            author: ['', [Validators.required]],
-            gpus: [[], [Validators.required]],
-            api_port: [0, [Validators.required]],
-            tensorboard_port: [0, [Validators.required]],
-            network_architecture: ['', [Validators.required]],
-            checkPoints: [],
-        });
     }
 
     private static getRandomPort(): string {
-        return (Math.floor(Math.random() * (20999 - 20000 + 1)) + 20000).toString();
+        return (Math.floor(Math.random() * (LAST_JOB_PORT - FIRST_JOB_PORT + 1)) + FIRST_JOB_PORT).toString();
     }
 
     ngOnInit(): void {
         this.generalSettingsForm.controls.checkPoints.clearValidators();
+        // the checkpoints belong to the previously selected network, submitting the form emits the same network again
+        this.generalSettingsForm.controls.network_architecture.valueChanges
+            .pipe(distinctUntilChanged())
+            .subscribe(() => {
+                this.checkpointsList = [];
+                this.generalSettingsForm.controls.checkPoints.setValue(null);
+            });
         forkJoin([
             this.dataGetterFirstApi.getAvailableGPUs()
                 .pipe(tap((availableGPUs) => {
-                    // @ts-ignore
-                    for (const key in availableGPUs) {
-                        const value = availableGPUs[key];
+                    for (const [key, value] of Object.entries(availableGPUs)) {
                         this.availableGPUsKeys.push(Number(key));
-                        this.availableGPUsValues.push(String(value));
+                        this.availableGPUsValues.push(value);
                     }
                 })),
             this.dataGetterFirstApi.getAvailableNetworks()
                 .pipe(tap((availableNetworks: string[]) => this.networksList = availableNetworks)),
             this.dataGetterFirstApi.getUsedPorts()
                 .pipe(tap((usedPorts: string[]) => {
-                    let randomPort;
-                    let randomTensorPort;
+                    let randomPort: string;
+                    let randomTensorPort: string;
                     do {
                         randomPort = GeneralSettingsComponent.getRandomPort();
                         randomTensorPort = GeneralSettingsComponent.getRandomPort();
@@ -88,8 +88,8 @@ export class GeneralSettingsComponent implements OnInit {
         return !ports.some(port => usedPorts.indexOf(port) >= 0);
     }
 
-    public excludedCharacters(val) {
-        this.generalSettingsForm.get('name').setAsyncValidators(this.userNameAsyncValidator);
+    public excludedCharacters(val: KeyboardEvent) {
+        this.generalSettingsForm.controls.name.setAsyncValidators(this.userNameAsyncValidator);
         if (/[/\\^\[\]|`]/.test(val.key)) {
             val.preventDefault();
         }
@@ -97,7 +97,7 @@ export class GeneralSettingsComponent implements OnInit {
 
     public getCheckpoints() {
         const checkpoints = {
-            network_architecture: this.generalSettingsForm.value.network_architecture
+            network_architecture: this.generalSettingsForm.getRawValue().network_architecture
         };
         this.dataSenderFirstApi.modelCheckPoints(checkpoints)
             .subscribe(res => this.checkpointsList = res,
@@ -105,34 +105,47 @@ export class GeneralSettingsComponent implements OnInit {
     }
 
     public checkPointsValidator() {
-        (this.checked) ? this.generalSettingsForm.controls.checkPoints.clearValidators() :
+        if (this.checked) {
             this.generalSettingsForm.controls.checkPoints.setValidators([Validators.required]);
-
+        } else {
+            this.generalSettingsForm.controls.checkPoints.clearValidators();
+        }
     }
 
-    public userNameAsyncValidator = (control: FormControl) =>
+    public userNameAsyncValidator = (control: AbstractControl): Observable<ValidationErrors | null> =>
         new Observable((observer: Observer<ValidationErrors | null>) => {
             const modelFound = this.downloadableModelsKey.find(model => control.value === model.slice(0, -4));
             const jobFound = this.runningJobs.find(job => control.value === job.name);
             if (modelFound || jobFound) {
                 observer.next({error: true, duplicated: true});
             } else {
-                this.generalSettingsForm.get('name').clearAsyncValidators();
+                this.generalSettingsForm.controls.name.clearAsyncValidators();
                 observer.next(null);
             }
             observer.complete();
         })
 
+    // the async validator above has to be initialized first
+    public readonly generalSettingsForm = this.fb.group({
+        name: ['', [Validators.required], [this.userNameAsyncValidator]],
+        author: ['', [Validators.required]],
+        gpus: [[] as number[], [Validators.required]],
+        api_port: [0, [Validators.min(FIRST_JOB_PORT)]],
+        tensorboard_port: [0, [Validators.min(FIRST_JOB_PORT)]],
+        network_architecture: ['', [Validators.required]],
+        checkPoints: [null as string | null],
+    });
+
     public submitForm(): boolean {
-        for (const key in this.generalSettingsForm.controls) {
-            this.generalSettingsForm.controls[key].markAsDirty();
-            this.generalSettingsForm.controls[key].updateValueAndValidity();
+        for (const control of Object.values(this.generalSettingsForm.controls)) {
+            control.markAsDirty();
+            control.updateValueAndValidity();
         }
         return this.generalSettingsForm.valid;
     }
 
     public isNotSelected(value: number): boolean {
-        return this.selectedGPUs.indexOf(value) === -1;
+        return !this.generalSettingsForm.getRawValue().gpus.includes(value);
     }
 
     public disableAllInputParams() {

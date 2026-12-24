@@ -1,6 +1,7 @@
 .DS_STORE
 
 /dist/
+/.angular/
 /bazel-out
 /integration/bazel/bazel-*
 *.log

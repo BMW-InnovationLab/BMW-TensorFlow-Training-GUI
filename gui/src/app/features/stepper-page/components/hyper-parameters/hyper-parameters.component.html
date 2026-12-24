@@ -7,12 +7,12 @@
                    nz-input
                    nz-tooltip="Learning Rate (used for training)" nzTooltipPlacement="topRight" placeholder="Learning Rate"/>
             <ng-template #lrErrorTpl let-control>
-                <ng-container *ngIf="control.hasError('required')">
+                @if (control.hasError('required')) {
                     Please input a number!
-                </ng-container>
-                <ng-container *ngIf="control.hasError('notFloat')">
-                    Must be a float
-                </ng-container>
+                }
+                @if (control.hasError('notFloat')) {
+                    Must be a number between 0 and 1
+                }
             </ng-template>
         </nz-form-control>
     </nz-form-item>
@@ -23,15 +23,15 @@
                    nz-input
                    nz-tooltip="Batch Size (used for training)" nzTooltipPlacement="topRight" placeholder="Batch Size"/>
             <ng-template #bsErrorTpl let-control>
-                <ng-container *ngIf="control.hasError('required')">
+                @if (control.hasError('required')) {
                     Please input a number!
-                </ng-container>
-                <ng-container *ngIf="control.hasError('notInt')">
-                    Must be an int.
-                </ng-container>
-                <ng-container *ngIf="control.hasError('notEven')">
+                }
+                @if (control.hasError('notInt')) {
+                    Must be a positive integer.
+                }
+                @if (control.hasError('notEven')) {
                     Must be even.
-                </ng-container>
+                }
             </ng-template>
         </nz-form-control>
     </nz-form-item>
@@ -42,12 +42,12 @@
                    nz-input
                    nz-tooltip="The number of distinct object type present in the data" nzTooltipPlacement="topRight" placeholder="Number of Classes"/>
             <ng-template #NbCErrorTpl let-control>
-                <ng-container *ngIf="control.hasError('required')">
+                @if (control.hasError('required')) {
                     Please input a number!
-                </ng-container>
-                <ng-container *ngIf="control.hasError('notInt')">
-                    Must be an int.
-                </ng-container>
+                }
+                @if (control.hasError('notInt')) {
+                    Must be a positive integer.
+                }
             </ng-template>
         </nz-form-control>
     </nz-form-item>
@@ -58,29 +58,13 @@
                    nz-input
                    nz-tooltip="The number of steps to be completed before training the model is done" nzTooltipPlacement="topRight" placeholder="Training Steps"/>
             <ng-template #TRSErrorTpl let-control>
-                <ng-container *ngIf="control.hasError('required')">
+                @if (control.hasError('required')) {
                     Please input a number!
-                </ng-container>
-                <ng-container *ngIf="control.hasError('notInt')">
-                    Must be an int.
-                </ng-container>
+                }
+                @if (control.hasError('notInt')) {
+                    Must be a positive integer.
+                }
             </ng-template>
         </nz-form-control>
     </nz-form-item>
-<!--    <nz-form-item class="form-item-2">-->
-<!--        <nz-form-label nzFlex="1">Eval Steps :</nz-form-label>-->
-<!--        <nz-form-control [nzErrorTip]="ESErrorTpl" nzFlex="1" nzHasFeedback>-->
-<!--            <input formControlName="evalSteps"-->
-<!--                   nz-input-->
-<!--                   nz-tooltip="The number of steps to be completed before training the model is done" nzTooltipPlacement="topRight" placeholder="Eval Steps"/>-->
-<!--            <ng-template #ESErrorTpl let-control>-->
-<!--                <ng-container *ngIf="control.hasError('required')">-->
-<!--                    Please input a number!-->
-<!--                </ng-container>-->
-<!--                <ng-container *ngIf="control.hasError('notInt')">-->
-<!--                    Must be an int.-->
-<!--                </ng-container>-->
-<!--            </ng-template>-->
-<!--        </nz-form-control>-->
-<!--    </nz-form-item>-->
 </form>

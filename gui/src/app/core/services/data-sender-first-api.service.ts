@@ -1,12 +1,14 @@
 import {Injectable} from '@angular/core';
 import {environment} from '../../../environments/environment';
-import {HttpClient, HttpResponse} from '@angular/common/http';
+import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {AddJob} from '../domain/models/add-job';
 import {RemoveJob} from '../domain/models/remove-job';
 import {ValidateDataset} from '../domain/models/validate-dataset';
 import {DatasetLabelTypes} from '../domain/models/dataset-label-types';
 import {Checkpoints} from '../domain/models/checkpoints';
+import {ApiResponse} from '../domain/models/api-response';
+import {TensorboardPort} from '../domain/models/tensorboard-port';
 import {HttpHeaders} from '@angular/common/http';
 
 @Injectable({
@@ -20,12 +22,12 @@ export class DataSenderFirstApiService {
     constructor(private http: HttpClient) {
     }
 
-    addJob(json: AddJob): Observable<HttpResponse<any>> {
-        return this.http.post<HttpResponse<any>>(this.serviceUrl + this.basePort + '/jobs/start', JSON.stringify(json), {headers: this.headers});
+    addJob(json: AddJob): Observable<ApiResponse> {
+        return this.http.post<ApiResponse>(this.serviceUrl + this.basePort + '/jobs/start', JSON.stringify(json), {headers: this.headers});
     }
 
-    removeJob(json: RemoveJob): Observable<HttpResponse<any>> {
-        return this.http.post<HttpResponse<any>>(this.serviceUrl + this.basePort + '/jobs/stop', JSON.stringify(json), {headers: this.headers});
+    removeJob(json: RemoveJob): Observable<ApiResponse> {
+        return this.http.post<ApiResponse>(this.serviceUrl + this.basePort + '/jobs/stop', JSON.stringify(json), {headers: this.headers});
     }
 
     logs(json: RemoveJob) {
@@ -33,11 +35,11 @@ export class DataSenderFirstApiService {
     }
 
     tensorboardPort(json: RemoveJob) {
-        return this.http.post<AddJob>(this.serviceUrl + this.basePort + '/infrastructure/tensorboard/port', JSON.stringify(json), {headers: this.headers});
+        return this.http.post<TensorboardPort>(this.serviceUrl + this.basePort + '/infrastructure/tensorboard/port', JSON.stringify(json), {headers: this.headers});
     }
 
     validateDataset(json: ValidateDataset) {
-        return this.http.post<HttpResponse<any>>(this.serviceUrl + this.basePort + '/dataset/validate', JSON.stringify(json), {headers: this.headers});
+        return this.http.post<ApiResponse>(this.serviceUrl + this.basePort + '/dataset/validate', JSON.stringify(json), {headers: this.headers});
     }
 
     labelTypes(json: DatasetLabelTypes) {
@@ -45,11 +47,11 @@ export class DataSenderFirstApiService {
     }
 
     modelCheckPoints(json: Checkpoints) {
-        return this.http.post<HttpResponse<any>>(this.serviceUrl + this.basePort + '/models/checkpoints', JSON.stringify(json), {headers: this.headers});
+        return this.http.post<string[]>(this.serviceUrl + this.basePort + '/models/checkpoints', JSON.stringify(json), {headers: this.headers});
     }
 
     removeArchivedJob(json: RemoveJob) {
-        return this.http.post<HttpResponse<any>>(this.serviceUrl + this.basePort + '/tensorboard/delete', JSON.stringify(json), {headers: this.headers});
+        return this.http.post<ApiResponse>(this.serviceUrl + this.basePort + '/tensorboard/delete', JSON.stringify(json), {headers: this.headers});
     }
 
     archivedTensorboardPort(json: RemoveJob) {
@@ -57,6 +59,6 @@ export class DataSenderFirstApiService {
     }
 
     refreshTensorboard(json: RemoveJob) {
-        return this.http.post<number>(this.serviceUrl + this.basePort + '/tensorboard/refresh', JSON.stringify(json), {headers: this.headers});
+        return this.http.post<ApiResponse>(this.serviceUrl + this.basePort + '/tensorboard/refresh', JSON.stringify(json), {headers: this.headers});
     }
 }

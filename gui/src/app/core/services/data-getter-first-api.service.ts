@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import {HttpClient} from '@angular/common/http';
-import {ContainerInfo} from "../domain/models/container-info";
+import {ContainerInfo} from '../domain/models/container-info';
+import {DownloadableModels} from '../domain/models/downloadable-models';
 
 @Injectable({
   providedIn: 'root'
@@ -17,7 +18,7 @@ export class DataGetterFirstApiService {
   }
 
   getAvailableGPUs() {
-    return this.http.get<number[]>(this.serviceUrl + this.basePort + '/infrastructure/gpu/info');
+    return this.http.get<Record<string, string>>(this.serviceUrl + this.basePort + '/infrastructure/gpu/info');
   }
 
   getUsedPorts() {
@@ -29,7 +30,7 @@ export class DataGetterFirstApiService {
   }
 
   getDownloadableModels() {
-    return this.http.get<any>(this.serviceUrl + this.basePort + '/models/downloadable');
+    return this.http.get<DownloadableModels>(this.serviceUrl + this.basePort + '/models/downloadable');
 
   }
 

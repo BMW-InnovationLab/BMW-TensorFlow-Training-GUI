@@ -1,9 +1,10 @@
-import {Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output} from '@angular/core';
 import {environment} from '../../../../../environments/environment';
-import {switchMap} from 'rxjs/operators';
-import {AddJob} from '../../../../core/domain/models/add-job';
+import {finalize, map, switchMap} from 'rxjs/operators';
+import {DownloadableModels} from '../../../../core/domain/models/downloadable-models';
 import {DataSenderFirstApiService} from '../../../../core/services/data-sender-first-api.service';
 import {DataGetterSecondApiService} from '../../../../core/services/data-getter-second-api.service';
+import {TensorboardTabService} from '../../../../core/services/tensorboard-tab.service';
 import {NzMessageService} from "ng-zorro-antd/message";
 import {ContainerInfo} from "../../../../core/domain/models/container-info";
 import {fromEvent, Observable, Subscription} from "rxjs";
@@ -11,22 +12,25 @@ import {fromEvent, Observable, Subscription} from "rxjs";
 @Component({
     selector: 'app-job-item',
     templateUrl: './job-item.component.html',
-    styleUrls: ['./job-item.component.css']
+    styleUrl: './job-item.component.css',
+    standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class JobItemComponent implements OnInit, OnDestroy {
     public readonly URL = environment.url + environment.baseEndPoint + '/models_services/';
-    @Input() item: ContainerInfo;
+    @Input({required: true}) item!: ContainerInfo;
     @Input() finishedJobs: Array<string> = [];
-    @Input() downloadableModels: any = [];
+    @Input() downloadableModels?: DownloadableModels;
     @Output() jobRemoved: EventEmitter<string> = new EventEmitter<string>();
     @Output() logsRequested: EventEmitter<string> = new EventEmitter<string>();
-    public mobile: boolean;
-    private selectedJobsArray = [];
-    private resizeObservable: Observable<Event>
-    private resizeSubscription: Subscription
+    public mobile = false;
+    private tensorboardLoading = false;
+    private resizeObservable!: Observable<Event>;
+    private resizeSubscription!: Subscription;
 
     constructor(private dataSenderFirstApi: DataSenderFirstApiService,
                 private dataGetterSecondApi: DataGetterSecondApiService,
+                private tensorboardTab: TensorboardTabService,
                 private message: NzMessageService) {
     }
 
@@ -58,12 +62,10 @@ export class JobItemComponent implements OnInit, OnDestroy {
     }
 
     public downloadResults(): void {
-        let specificJobDownloadableModelValue;
-
-        for (const [key, value] of Object.entries(this.downloadableModels)) {
-            if (this.item.name + '.zip' === key) {
-                specificJobDownloadableModelValue = value;
-            }
+        const specificJobDownloadableModelValue = this.downloadableModels?.[this.item.name + '.zip'];
+        if (specificJobDownloadableModelValue === undefined) {
+            this.message.error('The model is not available for download yet');
+            return;
         }
 
         const url: string = this.URL + specificJobDownloadableModelValue + '/' + this.item.name + '.zip';
@@ -71,27 +73,17 @@ export class JobItemComponent implements OnInit, OnDestroy {
     }
 
     public getTensorboardPort() {
-        this.selectedJobsArray.push(this.item.name);
-        let tensorboardPort;
-        this.dataSenderFirstApi.tensorboardPort({name: this.item.name})
-            .pipe(switchMap((res: AddJob) => {
-                tensorboardPort = res.tensorboard_port;
-                return this.dataGetterSecondApi.refreshTensorboard(res.api_port);
-            }))
-            .subscribe((res: any) => {
-                if (res.success) {
-                    setTimeout(() => {
-                        const url = environment.url + tensorboardPort + '/';
-                        window.open(url);
-                        const index = this.selectedJobsArray.indexOf(this.item.name);
-                        this.selectedJobsArray.splice(index, 1);
-                    }, 4000);
-                }
-            }, error => this.message.error(error || 'An error has occurred'));
+        this.tensorboardLoading = true;
+        this.tensorboardTab.open(this.dataSenderFirstApi.tensorboardPort({name: this.item.name})
+            .pipe(switchMap((ports) => this.dataGetterSecondApi.refreshTensorboard(ports.api_port)
+                .pipe(map(() => ports.tensorboard_port)))))
+            .pipe(finalize(() => this.tensorboardLoading = false))
+            .subscribe(() => {
+            }, error => this.message.error(error));
     }
 
     public loadingButton() {
-        return this.selectedJobsArray.includes(this.item.name);
+        return this.tensorboardLoading;
     }
 
     private initializeScreenSettings() {

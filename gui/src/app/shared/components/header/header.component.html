@@ -15,7 +15,7 @@
            nzType="link"
            nz-tooltip="Home"
            nzTooltipPlacement="bottom">
-            <i class="button-icon" [ngStyle]="{'color': inStepperPage() ? 'rgba(0,0,0,0.2)':'#4343434'}"
+            <i class="button-icon" [ngStyle]="{'color': inStepperPage() ? 'rgba(0,0,0,0.2)':'#434343'}"
                nz-icon nzType="home" nzTheme="fill"></i>
         </a>
     </div>
@@ -43,19 +43,22 @@
         <!--      divider-->
         <nz-divider class="divider" nzType="vertical"></nz-divider>
         <!--      jobs list view, same code architecture as the downloadable models button-->
-        <a *ngIf="inStepperPage()"
-           nz-tooltip="Jobs List" nzTooltipPlacement="bottom"
-           class="button job-list-button"
-           nz-button nzType="link"
-           nz-popover
-           nzPopoverTitle="Direct Jobs List Preview"
-           nzPopoverTrigger="click"
-           [nzPopoverContent]="jobs"
-        >
-            <i class="button-icon" nz-icon nzType="clock-circle" nzTheme="outline"></i>
-        </a>
+        @if (inStepperPage()) {
+            <a nz-tooltip="Jobs List" nzTooltipPlacement="bottom"
+               class="button job-list-button"
+               nz-button nzType="link"
+               nz-popover
+               nzPopoverTitle="Direct Jobs List Preview"
+               nzPopoverTrigger="click"
+               [nzPopoverContent]="jobs"
+            >
+                <i class="button-icon" nz-icon nzType="clock-circle" nzTheme="outline"></i>
+            </a>
+        }
 
-        <nz-divider *ngIf="inStepperPage()" class="divider" nzType="vertical"></nz-divider>
+        @if (inStepperPage()) {
+            <nz-divider class="divider" nzType="vertical"></nz-divider>
+        }
 
         <!--      downloadable models button-->
         <a
@@ -90,7 +93,7 @@
         <!--      Open Archive Drawer button-->
         <a [disabled]="inStepperPage()" class="button" nz-button nzType="link" (click)="openArchiveDrawer()"
            nz-tooltip="Open Tensorboard Archive Drawer" nzTooltipPlacement="bottomRight">
-            <i class="button-icon-2" [ngStyle]="{'color': inStepperPage() ? 'rgba(0,0,0,0.2)':'#4343434'}"
+            <i class="button-icon-2" [ngStyle]="{'color': inStepperPage() ? 'rgba(0,0,0,0.2)':'#434343'}"
                nz-icon nzType="inbox" nzTheme="outline"></i>
         </a>
     </div>
@@ -101,47 +104,59 @@
           jobs-->
 <ng-template #downloads>
     <!--        this list applies when width < 768px-->
-    <nz-list *ngIf="mobile" nzSize="default" style="max-height: 250px"
-             [ngStyle]="{'overflow-y': downloadableModelsKeys.length > 5 ? 'scroll' : 'none'}">
-        <nz-list-item class="list-item" *ngFor="let model of downloadableModelsKeys; let i = index">
-            <a style="color: black; margin: 0 auto" [href]="makeUrl(i)">
-              <span style="font-weight: bold ">
-                {{(downloadableModelsKeys[i].slice(0, -4).length > 6) ? (downloadableModelsKeys[i].slice(0, -4) | slice:0:7) + '...' : (downloadableModelsKeys[i].slice(0, -4))}}
-              </span>
-                <span> | </span>
-                <span>{{downloadableModelsValues[i]}}</span>
-            </a>
-        </nz-list-item>
-    </nz-list>
+    @if (mobile) {
+        <nz-list nzSize="default" style="max-height: 250px"
+                 [ngStyle]="{'overflow-y': downloadableModelsKeys.length > 5 ? 'scroll' : 'none'}">
+            @for (model of downloadableModelsKeys; track model; let i = $index) {
+                <nz-list-item class="list-item">
+                    <a style="color: black; margin: 0 auto" [href]="makeUrl(i)">
+                      <span style="font-weight: bold ">
+                        {{(downloadableModelsKeys[i].slice(0, -4).length > 6) ? (downloadableModelsKeys[i].slice(0, -4) | slice:0:7) + '...' : (downloadableModelsKeys[i].slice(0, -4))}}
+                      </span>
+                        <span> | </span>
+                        <span>{{downloadableModelsValues[i]}}</span>
+                    </a>
+                </nz-list-item>
+            }
+        </nz-list>
+    }
     <!--        this list applies when width >= 768px-->
-    <nz-list *ngIf="!mobile" nzSize="default" style="max-height: 250px;"
-             [ngStyle]="{'overflow-y': downloadableModelsKeys.length > 5 ? 'scroll' : 'none'}">
-        <nz-list-item class="list-item" *ngFor="let model of downloadableModelsKeys; let i = index">
-            <a style="color: black; margin: 0 auto"
-               [href]="modelsUrl + downloadableModelsValues[i] + '/' + downloadableModelsKeys[i]">
-              <span style="font-weight: bold ">
-                {{ downloadableModelsKeys[i].slice(0, -4) }}</span>
-                <span> | </span>
-                <span>{{downloadableModelsValues[i]}}</span>
-            </a>
-        </nz-list-item>
-    </nz-list>
+    @if (!mobile) {
+        <nz-list nzSize="default" style="max-height: 250px;"
+                 [ngStyle]="{'overflow-y': downloadableModelsKeys.length > 5 ? 'scroll' : 'none'}">
+            @for (model of downloadableModelsKeys; track model; let i = $index) {
+                <nz-list-item class="list-item">
+                    <a style="color: black; margin: 0 auto"
+                       [href]="modelsUrl + downloadableModelsValues[i] + '/' + downloadableModelsKeys[i]">
+                      <span style="font-weight: bold ">
+                        {{ downloadableModelsKeys[i].slice(0, -4) }}</span>
+                        <span> | </span>
+                        <span>{{downloadableModelsValues[i]}}</span>
+                    </a>
+                </nz-list-item>
+            }
+        </nz-list>
+    }
 </ng-template>
 
 <!--      popover template for the jobs list view-->
 <ng-template #jobs>
     <nz-list nzSize="default">
-        <nz-list-item class="list-item" *ngFor="let job of allJobs">
-            <div *ngIf="jobIsDone(job.name) === -1"
-                 style="color: black; width: 100%; display: flex; align-items: center; justify-content: space-evenly">
-                <i nz-icon nzType="sync" style="color: #ff005b" nzSpin></i>
-                <span>{{ job.name }}</span>
-            </div>
-            <div *ngIf="jobIsDone(job.name) !== -1"
-                 style="color: black; width: 100%; display: flex; align-items: center; justify-content: space-evenly">
-                <i nz-icon nzType="check-circle" style="color: #52c419"></i>
-                <span>{{ job.name }}</span>
-            </div>
-        </nz-list-item>
+        @for (job of allJobs; track job.name) {
+            <nz-list-item class="list-item">
+                @if (jobIsDone(job.name) === -1) {
+                    <div style="color: black; width: 100%; display: flex; align-items: center; justify-content: space-evenly">
+                        <i nz-icon nzType="sync" style="color: #ff005b" nzSpin></i>
+                        <span>{{ job.name }}</span>
+                    </div>
+                }
+                @if (jobIsDone(job.name) !== -1) {
+                    <div style="color: black; width: 100%; display: flex; align-items: center; justify-content: space-evenly">
+                        <i nz-icon nzType="check-circle" style="color: #52c419"></i>
+                        <span>{{ job.name }}</span>
+                    </div>
+                }
+            </nz-list-item>
+        }
     </nz-list>
 </ng-template>
