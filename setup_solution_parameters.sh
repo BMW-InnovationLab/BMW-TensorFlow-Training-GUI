@@ -69,11 +69,15 @@ adjust_base_dir(){
     python3 adjust_basedir_path.py
 }
 
-# the containers run as the owner of this folder, files of earlier versions still belong to root
+# the containers run as the owner of this folder but never as root, files of earlier versions still belong to root
 set_container_user(){
+    container_user=$(stat -c %u:%g .)
+    if [ "${container_user%%:*}" = 0 ]; then
+        container_user=1000:1000
+    fi
     { grep -v '^CONTAINER_[UG]ID=' .env 2>/dev/null
-      printf 'CONTAINER_UID=%s\nCONTAINER_GID=%s\n' "$(stat -c %u .)" "$(stat -c %g .)"; } > temp.$$.env && mv temp.$$.env .env
-    sudo chown -R "$(stat -c %u:%g .)" checkpoints tensorboards inference_api/models inference_api/models_hash docker_sdk_api/assets
+      printf 'CONTAINER_UID=%s\nCONTAINER_GID=%s\n' "${container_user%%:*}" "${container_user##*:}"; } > temp.$$.env && mv temp.$$.env .env
+    sudo chown -R "$container_user" checkpoints tensorboards inference_api/models inference_api/models_hash docker_sdk_api/assets
 }
 
 CPU_docker_image="tf2_training_api_cpu"

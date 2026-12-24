@@ -107,7 +107,7 @@ The setup script will check and adjust all the requirements needed based on the 
 
   ![](./documentation_images/basedir.png)
 
-- The containers do not run as root, but as the user with the id `1000`. If the folder of the repository belongs to another user on Linux, write its ids into a file named `.env` in the root of the repository (the setup script does this for you):
+- The containers do not run as root, but as the user with the id `1000`. If the folder of the repository belongs to another user on Linux (except root), write its ids into a file named `.env` in the root of the repository (the setup script does this for you):
 
   ```sh
   printf 'CONTAINER_UID=%s\nCONTAINER_GID=%s\n' "$(stat -c %u .)" "$(stat -c %g .)" > .env
@@ -390,8 +390,8 @@ The docker-sdk starts and stops training containers, so whoever can reach it con
 
 - Every service (GUI `4200`, docker-sdk `2222`, inference API `4343`, training jobs and their Tensorboards) only listens on `127.0.0.1`. The GUI reaches the other services through its own `/proxy/<port>/` path, so only port `4200` (and `4343` for Swagger) has to be forwarded. **Do not change these addresses to `0.0.0.0`**: ports published by Docker bypass `ufw`.
 - The Docker socket is not mounted into the docker-sdk. A [socket proxy](https://github.com/wollomatic/socket-proxy) without network access only forwards the Docker API calls that are needed, and only allows bind mounts from the folders of this repository. It does not filter other container options such as `privileged` or volumes with their own mount options, so the docker-sdk must still be treated as a privileged service.
-- Requests that another website sends through your browser are refused, and the GUI cannot be shown in a frame of another website.
-- The docker-sdk, the inference API, the GUI and the training jobs run as a normal user without any root capabilities. Only the socket proxy runs as root, because the Docker socket belongs to root.
+- Requests that another website sends through your browser are refused, and the GUI cannot be shown in a frame of another website. This does not apply to the Tensorboards on their own ports, they have no such check.
+- The docker-sdk, the inference API, the GUI and the training jobs run as a normal user without any root capabilities. Only the socket proxy runs as root, because the Docker socket belongs to root. The account on the host with the user id of the containers (`1000`, or `CONTAINER_UID` in `.env`) can reach the docker-sdk process and therefore controls Docker as well, so it has to be yours.
 - The training jobs run in their own Docker network and cannot reach each other. Only start training images and datasets you trust: pages of a running job, such as its Tensorboard, are shown under the address of the GUI.
 - The Tensorboard of a deleted job answers every local request for as long as it is open. Delete it, or restart the docker-sdk, if the logged images are confidential.
 - `docker compose` has to be started from the root of the repository, and `base_dir` in `docker_sdk_api/assets/paths.json` has to match that path. Otherwise the socket proxy rejects the job.
@@ -408,7 +408,7 @@ proxy_set_header Origin "";
 
 - Let running jobs finish or stop them before you update. Jobs that were started by an earlier version use ports the GUI no longer forwards.
 - Build all images again (see [Build the Solution](#build-the-solution)), the sources do not work with the old images.
-- Earlier versions ran as root. Give the files they created to the user of the containers once, after the old jobs have ended and from the root folder of the repository. On Linux (the setup script does this for you):
+- Earlier versions ran as root. Give the files they created to the user of the containers once, after the old jobs have ended and from the root folder of the repository. On Linux (the setup script does this for you, use `1000:1000` if the repository belongs to root):
 
   ```sh
   sudo chown -R "$(stat -c %u:%g .)" checkpoints tensorboards inference_api/models inference_api/models_hash docker_sdk_api/assets
