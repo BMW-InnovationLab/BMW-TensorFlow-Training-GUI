@@ -412,7 +412,7 @@ proxy_set_header Origin "";
 ### Updating from an earlier version
 
 - Let running jobs finish or stop them before you update. Jobs that were started by an earlier version use ports the GUI no longer forwards.
-- Build all images again (see [Build the Solution](#build-the-solution)), the sources do not work with the old images. With `--pull` the current base images are used, repeat this from time to time to get their security updates.
+- Build all images again (see [Build the Solution](#build-the-solution)), the sources do not work with the old images. Repeat this from time to time with `--pull --no-cache` to get the security updates of the base images. The Python packages keep the versions of the `constraints.txt` files.
 - Earlier versions ran as root. Give the files they created to the user of the containers once, after the old jobs have ended and from the root folder of the repository. On Linux (the setup script does this for you, use `1000:1000` if the repository belongs to root):
 
   ```sh

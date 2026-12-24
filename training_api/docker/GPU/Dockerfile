@@ -1,5 +1,5 @@
 # TechOffice MUNICH - Author Marc Kamradt
-ARG PYTHON_IMAGE=python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+ARG PYTHON_IMAGE=python:3.13-slim
 
 # TensorFlow Object Detection API at a fixed commit. Upstream no longer keeps it compatible with
 # new TensorFlow versions, object_detection.patch contains the changes needed since TensorFlow 2.16.
