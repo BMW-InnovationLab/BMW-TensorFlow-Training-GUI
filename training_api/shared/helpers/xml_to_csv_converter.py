@@ -4,7 +4,7 @@ import defusedxml.ElementTree as ET
 from typing import List, Dict, Any
 import random
 import pandas as pd
-from pymage_size import get_image_size
+from shared.helpers.image_size import get_image_size
 
 """
 converts a folder containing pascal labels to a pandas dataframe
@@ -38,7 +38,7 @@ def xml_to_csv(labels_path: str, images_path: str, column_name: List[str]) -> pd
     for xml_file in xml_files_list:
         # not the name and size inside the label, they are outdated if the image was renamed or scaled
         image: str = images[os.path.splitext(os.path.basename(xml_file))[0]]
-        width, height = get_image_size(os.path.join(images_path, image)).get_dimensions()
+        width, height = get_image_size(os.path.join(images_path, image))
         for member in ET.parse(xml_file).getroot().findall('object'):
             box = member.find('bndbox')
             value: Dict[str, Any] = {

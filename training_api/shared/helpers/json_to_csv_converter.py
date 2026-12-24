@@ -3,7 +3,7 @@ import os
 from typing import List, Dict
 import random
 import pandas as pd
-from pymage_size import get_image_size
+from shared.helpers.image_size import get_image_size
 
 """
 converts a folder containing json labels to a pandas dataframe
@@ -38,7 +38,7 @@ def json_to_csv(labels_path, images_path, column_name) -> pd.DataFrame:
         with open(label, "rb") as f:
             json_data = json.load(f)
 
-        width, height = get_image_size(os.path.join(images_path, image_filename)).get_dimensions()
+        width, height = get_image_size(os.path.join(images_path, image_filename))
         json_list.extend([
             {
                 'filename': image_filename,

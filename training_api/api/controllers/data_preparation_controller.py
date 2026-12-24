@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from containers import Manager
+from containers import Manager, Services
 from domain.models.labels_information import LabelsInformation
 from domain.models.api_response import ApiResponse
 from domain.exceptions.application_error import ApplicationError
@@ -7,6 +7,7 @@ from domain.exceptions.application_error import ApplicationError
 router = APIRouter()
 
 tfrecord_manager = Manager.tfrecord_manager()
+training_job_service = Services.training_job_service()
 
 """
 Create Tf Records 
@@ -25,6 +26,7 @@ str
 @router.post('/')
 async def create_tfrecord(labels_info: LabelsInformation):
     try:
+        training_job_service.check_not_running()
         tfrecord_manager.prepare_dataset(labels_info=labels_info)
         return ApiResponse(success=True)
     except ApplicationError as e:

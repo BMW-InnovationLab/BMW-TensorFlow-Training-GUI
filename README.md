@@ -157,6 +157,9 @@ The following is an example of how a dataset should be structured. Please put al
 
 **PS: you don't need to have both json and pascal folders. Either one is enough**
 
+- The images have to be JPEG, PNG or BMP files.
+- Photos of a phone or camera are often stored rotated and only turned by the viewer (EXIF orientation). The training would not turn them, so they are refused: save them upright and check that their labels fit.
+
 - If you want to label your images, you can use our [BMW-LabelTool-Lite](https://github.com/BMW-InnovationLab/BMW-Labeltool-Lite) which is a free, open-source image annotation tool.
   This tool supports our JSON label format
 
@@ -373,6 +376,8 @@ Our [tensorboard document](./docs/Tensorboard.md) helps you find your way more e
 
 
 - The suggested learning rate is the one of the original network, which was trained with large batches. With a batch size of 1 a lower learning rate (for example `0.02` instead of `0.08`) or a larger batch size usually gives better results. If the learning rate is too high for the training to work, the job does not finish and the reason is shown in its logs.
+
+- A model that was only trained for a short time finds objects with a low confidence. The inference API hides everything below the `confidence` in the `config.json` of the model (60 %), so lower this value if it returns no boxes.
 
 - In general settings, choose carefully the container name because choosing a name used by another container will cause errors.
 

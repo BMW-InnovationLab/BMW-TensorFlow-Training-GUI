@@ -88,7 +88,9 @@ class TfRecordGeneratorService(AbstractTfRecordGeneratorService):
             writer = tf.python_io.TFRecordWriter(tf_record_path.output_path)
             self._initialize_label_map()
 
-            examples: pd.DataFrame = pd.read_csv(tf_record_path.input_path)
+            examples: pd.DataFrame = pd.read_csv(tf_record_path.input_path, keep_default_na=False,
+                                                 # class names like 01 or null have to stay as they are
+                                                 dtype={'class': str, 'filename': str})
 
             grouped = self._split(df=examples, group='filename')
             for group in grouped:

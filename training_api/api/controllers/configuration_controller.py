@@ -11,6 +11,7 @@ from application.configuration.services.configuration_factory import Configurati
 configuration_service = Services.configuration_service()
 configuration_content_service = Services.configuration_content_service()
 configuration_writer_service = Services.configuration_writer_service()
+training_job_service = Services.training_job_service()
 router = APIRouter()
 
 """
@@ -78,6 +79,7 @@ ApiResponse
 @router.post('/')
 async def create_configuration(hyper_config_params: HyperParameterInformation):
     try:
+        training_job_service.check_not_running()
         network_info: NetworkInformation = NetworkInformation(model_name=hyper_config_params.name,
                                                               network_architecture=hyper_config_params.network_architecture)
         configuration_file_content = configuration_service.get_config_file_content(network_info=network_info)
@@ -112,6 +114,7 @@ ApiResponse
 @router.post('/advanced')
 async def create_advance_configuration(configuration_content: ConfigurationContent):
     try:
+        training_job_service.check_not_running()
         configuration_writer_service.write_advanced_configuration(configuration_content=configuration_content)
         return ApiResponse(success=True)
     except ApplicationError as e:

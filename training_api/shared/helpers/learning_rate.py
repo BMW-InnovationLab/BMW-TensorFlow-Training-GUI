@@ -16,7 +16,7 @@ def get_base_learning_rate(train_config: Any) -> float:
     return getattr(getattr(learning_rate, name), BASE_LEARNING_RATE[name])
 
 
-def set_base_learning_rate(train_config: Any, base_learning_rate: float) -> None:
+def set_base_learning_rate(train_config: Any, base_learning_rate: float, training_steps: int) -> None:
     """
     Changes the learning rate but keeps the schedule and the optimizer of the network
     """
@@ -32,4 +32,7 @@ def set_base_learning_rate(train_config: Any, base_learning_rate: float) -> None
         # the warmup must not start above the learning rate
         schedule.warmup_learning_rate *= ratio
 
+    if name == 'cosine_decay_learning_rate':
+        # the learning rate is 0 after the end of the schedule, a longer training would learn nothing
+        schedule.total_steps = max(schedule.total_steps, training_steps)
     setattr(schedule, BASE_LEARNING_RATE[name], base_learning_rate)

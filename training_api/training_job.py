@@ -27,6 +27,8 @@ def remove_previous_training(path: Paths) -> None:
 
 def run(with_evaluation: bool, hyper_params: HyperParameterInformation) -> None:
     remove_previous_training(Services.path_provider().get_paths())
+    # before the evaluation starts in parallel, tensorflow does not allow it after the first use of a gpu
+    Services.model_trainer_service().configure_memory_growth(allow_growth=hyper_params.allow_growth)
     if with_evaluation:
         Manager.train_eval_continuously_manager().train_eval_continuously(hyper_params=hyper_params)
     else:

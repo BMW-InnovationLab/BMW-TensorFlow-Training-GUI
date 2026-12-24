@@ -31,6 +31,7 @@ class PbtxtGeneratorService(AbstractPbtxtGenratorService):
         labels: Dict[str, str] = get_labels_from_json_file(self.path.object_classes_path)
         f = open(os.path.join(self.path.training_dir, 'object-detection.pbtxt'), 'w+')
         for key, value in labels.items():
+            value = value.replace('\\', '\\\\').replace('"', '\\"')
             f.write('item { \n')
             f.write('  name: "' + value + '"\n')
             f.write('  id: ' + key + '\n')

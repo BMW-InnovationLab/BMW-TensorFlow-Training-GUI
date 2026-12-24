@@ -71,9 +71,6 @@ class ModelTrainerService(AbstractModelTrainerService):
             tf.config.set_soft_device_placement(True)
             pipeline_config_path: str = os.path.join(self.path.model_dir, 'pipeline.config')
             
-            # configuring memory growth to prevent tensorflow from occuping all GPU memory 
-            self.configure_memory_growth(allow_growth= hyper_params.allow_growth)
-
             # Greatest Commion Divisor for the training steps and the frequency of checkpoints saving. This is to ensure that the full training range is covered by the checkpoints
             checkpoint_every_n: int = math.gcd(hyper_params.training_steps, 1000)
 

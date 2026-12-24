@@ -34,7 +34,8 @@ class SsdResnet101V1FpnS2(AbstractConfigureNetworkService):
         train_config: Dict[str, str] = config_file_content['train_config']
         train_config.batch_size = config_params.batch_size
 
-        set_base_learning_rate(train_config=train_config, base_learning_rate=config_params.learning_rate)
+        set_base_learning_rate(train_config=train_config, base_learning_rate=config_params.learning_rate,
+                               training_steps=config_params.training_steps)
         train_config.num_steps = config_params.training_steps
 
         train_config.fine_tune_checkpoint_type = "detection"
