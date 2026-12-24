@@ -25,14 +25,14 @@ str
 
 
 @router.post("/start")
-async def start_container(container_settings: ContainerSettings):
+def start_container(container_settings: ContainerSettings):
     try:
         job_management_service.start_container(container_settings=container_settings)
         return ApiResponse(success=True, data="Container Started")
     except ApplicationError as e:
-        raise HTTPException(status_code=404, detail=e.__str__())
+        raise HTTPException(status_code=400, detail=e.__str__())
     except Exception as e:
-        raise HTTPException(status_code=404, detail=e.__str__())
+        raise HTTPException(status_code=500, detail=e.__str__())
 
 
 """
@@ -51,7 +51,7 @@ str
 
 
 @router.post("/stop")
-async def stop_container(container_info: ContainerInfo):
+def stop_container(container_info: ContainerInfo):
     try:
         job_management_service.stop_container(container_info=container_info)
         return ApiResponse(success=True, data="Job Killed")
@@ -73,7 +73,7 @@ list of str
 
 
 @router.get("/")
-async def get_running_jobs():
+def get_running_jobs():
     try:
         return job_utility_service.get_all_jobs()
     except ApplicationError as e:
@@ -93,7 +93,7 @@ list of str
 
 
 @router.get("/container/finished")
-async def get_finished_jobs():
+def get_finished_jobs():
     try:
         return job_utility_service.get_finished_jobs()
     except ApplicationError as e:
@@ -113,7 +113,7 @@ list of str
 
 
 @router.get("/archived")
-async def get_archived_jobs():
+def get_archived_jobs():
     try:
         return job_utility_service.get_archived_jobs()
     except ApplicationError as e:
@@ -138,7 +138,7 @@ list of str
 
 
 @router.post("/container/logs")
-async def get_job_logs(container_info: ContainerInfo):
+def get_job_logs(container_info: ContainerInfo):
     try:
         return job_utility_service.get_container_logs(container_info=container_info)
     except ApplicationError as e:

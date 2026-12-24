@@ -30,8 +30,7 @@ class ServableExportService(AbstractServableExportService):
 
     def _create_servable_dir(self, network_architecture: str) -> None:
         servable_dir: str = os.path.join(self.path.servable_dir, network_architecture)
-        if not os.path.exists(servable_dir) and not os.path.isdir(servable_dir):
-            os.mkdir(servable_dir)
+        os.makedirs(servable_dir, exist_ok=True)
 
     def save_servable_model(self, network_info: NetworkInformation) -> None:
         zip_file_name: str = network_info.model_name
@@ -45,6 +44,10 @@ class ServableExportService(AbstractServableExportService):
         zip_file: str = os.path.join(zip_dir, zip_file_name)
 
         try:
-            shutil.make_archive(zip_file, 'zip', root_dir=servable_model_path)
+            # the job counts as finished as soon as the zip file exists, so it has to appear in one piece
+            archive: str = shutil.make_archive(os.path.join(self.path.export_dir, 'servable'), 'zip',
+                                               root_dir=servable_model_path)
+            shutil.move(archive, zip_file + '.part')
+            os.replace(zip_file + '.part', zip_file + '.zip')
         except Exception as e:
             raise PathNotFound(additional_message=e.__str__(), path=zip_file)

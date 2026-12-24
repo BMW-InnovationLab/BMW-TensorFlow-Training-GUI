@@ -37,7 +37,7 @@ class TensorboardService(AbstractTensorboardService):
         command: List[str] = ["tensorboard", "--host", "0.0.0.0", "--logdir", str(self.path.log_dir)]
 
         try:
-            p = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            p = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception as e:
             raise TensorboardProcessNotStarted(additional_message=e.__str__())
 
@@ -47,7 +47,7 @@ class TensorboardService(AbstractTensorboardService):
 
     def tensorboard_stop(self) -> None:
         try:
-            if os.path.isfile(self.path.pid_file) and os.stat("file").st_size != 0:
+            if os.path.isfile(self.path.pid_file) and os.stat(self.path.pid_file).st_size != 0:
                 with open(self.path.pid_file, "r") as f:
                     pid = f.read()
                     os.kill(int(pid), signal.SIGKILL)

@@ -29,7 +29,8 @@ class Services(containers.DeclarativeContainer):
     download_models_service = providers.Factory(DownloadModelsService, path=path_provider)
     models_architecture_service = providers.Factory(ModelsArchitectureService, path=path_provider)
     # infrastructure services
-    tensorboard_port_scanner_service = providers.Factory(TensorboardPortScannerService, docker_client=docker_client)
+    tensorboard_port_scanner_service = providers.Factory(TensorboardPortScannerService, path=path_provider,
+                                                         docker_client=docker_client)
     # dataset services
     dataset_label_type_service = providers.Factory(DatasetLabelTypeService, path=path_provider)
     dataset_service = providers.Factory(DatasetService, path=path_provider)

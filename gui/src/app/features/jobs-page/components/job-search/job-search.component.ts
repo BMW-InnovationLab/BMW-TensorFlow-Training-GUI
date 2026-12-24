@@ -1,25 +1,28 @@
-import {Component, EventEmitter, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output} from '@angular/core';
 import {ContainerInfo} from "../../../../core/domain/models/container-info";
 import {getKeywords} from "../../helpers";
 
 @Component({
     selector: 'app-job-search',
     templateUrl: './job-search.component.html',
-    styleUrls: ['./job-search.component.css']
+    styleUrl: './job-search.component.css',
+    standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class JobSearchComponent implements OnChanges {
     @Input() jobs: Array<ContainerInfo> = [];
     @Output() searchResults: EventEmitter<ContainerInfo[]> = new EventEmitter<ContainerInfo[]>();
-    public searchQuery: string;
+    public searchQuery: string | null = null;
 
     constructor() {
     }
 
     public refreshFilter(jobs: ContainerInfo[]): void {
         this.jobs = jobs;
+        this.search();
     }
 
-    ngOnChanges(changes: SimpleChanges): void {
+    ngOnChanges(): void {
         this.search();
     }
 
@@ -29,15 +32,14 @@ export class JobSearchComponent implements OnChanges {
             this.searchResults.emit(res);
             return res;
         }
-        let searchQuery = this.searchQuery.trim();
-        const keywords = getKeywords(searchQuery);
+        const keywords = getKeywords(this.searchQuery);
         const nameMatches = this.jobs
             .filter(job => {
-                for (let keyword of keywords) {
+                for (const keyword of keywords) {
                     if (job.name.toLowerCase().includes(keyword) ||
-                        job.model.toLowerCase().includes(keyword) ||
-                        job.dataset.toLowerCase().includes(keyword) ||
-                        job.author.toLowerCase().includes(keyword)) {
+                        job.model?.toLowerCase().includes(keyword) ||
+                        job.dataset?.toLowerCase().includes(keyword) ||
+                        job.author?.toLowerCase().includes(keyword)) {
                         return true;
                     }
                 }

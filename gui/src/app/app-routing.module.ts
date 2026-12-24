@@ -17,6 +17,10 @@ const routes: Routes = [
   {
     path: 'stepper',
     component: StepperPageComponent
+  },
+  {
+    path: '**',
+    redirectTo: ''
   }
 ];
 

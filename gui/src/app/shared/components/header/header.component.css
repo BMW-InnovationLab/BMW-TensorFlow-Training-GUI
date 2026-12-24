@@ -38,12 +38,16 @@
 }
 
 .header-download-button {
+    width: auto;
+    padding: 0 15px 4px;
     vertical-align: middle;
     font-size: 1.2em;
     margin-bottom: 0.6em;
 }
 
 .header-download-button-stepper {
+    width: auto;
+    padding: 0 15px 4px;
     vertical-align: middle;
     font-size: 1.2em;
     margin-bottom: 0.6em;

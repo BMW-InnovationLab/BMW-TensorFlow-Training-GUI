@@ -8,13 +8,15 @@
             <nz-select (ngModelChange)="onDatasetFolderSelection()" formControlName="dataset_name"
                        nz-tooltip="The name of the folder containing the images and labels to be used in the training job" nzAllowClear
                        nzPlaceHolder="Dataset Folder" nzShowSearch nzTooltipPlacement="topRight">
-                <nz-option *ngFor="let datasets of availableFiles" [nzLabel]="datasets"
-                           [nzValue]="datasets"></nz-option>
+                @for (datasets of availableFiles; track datasets) {
+                    <nz-option [nzLabel]="datasets"
+                               [nzValue]="datasets"></nz-option>
+                }
             </nz-select>
             <ng-template #datasetErrorTpl let-control>
-                <ng-container *ngIf="control.hasError('required')">
+                @if (control.hasError('required')) {
                     Please choose a dataset folder!
-                </ng-container>
+                }
             </ng-template>
         </nz-form-control>
     </nz-form-item>
@@ -25,12 +27,14 @@
             <nz-select formControlName="dataset_label_type" nz-tooltip="The format of the chosen dataset’s labels"
                        nzAllowClear nzPlaceHolder="Label Types" nzShowSearch
                        nzTooltipPlacement="topRight">
-                <nz-option *ngFor="let lb of labelTypes" [nzLabel]="lb" [nzValue]="lb"></nz-option>
+                @for (lb of labelTypes; track lb) {
+                    <nz-option [nzLabel]="lb" [nzValue]="lb"></nz-option>
+                }
             </nz-select>
             <ng-template #datasetLTErrorTpl let-control>
-                <ng-container *ngIf="control.hasError('required')">
+                @if (control.hasError('required')) {
                     Please choose a label type for your dataset folder!
-                </ng-container>
+                }
             </ng-template>
         </nz-form-control>
     </nz-form-item>
@@ -40,7 +44,7 @@
         <nz-form-control [nzErrorTip]="trainingErrorTpl" nzFlex="1" nzHasFeedback>
             <nz-input-number
                     (ngModelChange)="changeTesting()"
-                    [nzMax]="100"
+                    [nzMax]="99"
                     [nzMin]="1"
                     [nzParser]="parserPercent"
                     [nzStep]="1"
@@ -51,9 +55,9 @@
                     style="width: 100%"
             ></nz-input-number>
             <ng-template #trainingErrorTpl let-control>
-                <ng-container *ngIf="control.hasError('required')">
+                @if (control.hasError('required')) {
                     Please enter a number
-                </ng-container>
+                }
             </ng-template>
         </nz-form-control>
     </nz-form-item>
@@ -62,7 +66,7 @@
         <nz-form-label nzFlex="1">Testing (%) :</nz-form-label>
         <nz-form-control [nzErrorTip]="testingErrorTpl" nzFlex="1" nzHasFeedback>
             <nz-input-number
-                    [nzMax]="100"
+                    [nzMax]="99"
                     [nzMin]="1"
                     [nzParser]="parserPercent"
                     [nzStep]="1"
@@ -74,9 +78,9 @@
                     style="width: 100%"
             ></nz-input-number>
             <ng-template #testingErrorTpl let-control>
-                <ng-container *ngIf="control.hasError('required')">
+                @if (control.hasError('required')) {
                     Please enter a number
-                </ng-container>
+                }
             </ng-template>
         </nz-form-control>
     </nz-form-item>

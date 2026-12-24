@@ -1,87 +1,63 @@
 # TechOffice MUNICH - Author Marc Kamradt
-FROM tensorflow/tensorflow:2.5.0-gpu
 
-ARG DEBIAN_FRONTEND=noninteractive
+# TensorFlow Object Detection API at a fixed commit. Upstream no longer keeps it compatible with
+# new TensorFlow versions, object_detection.patch contains the changes needed since TensorFlow 2.16.
+FROM python:3.13-slim AS object_detection
+ARG TF_MODELS_COMMIT=fb25c876d54f6e333ccfeb962642e64a87d5cc33
+RUN apt-get update && apt-get install -y --no-install-recommends git
+# the protobuf version in constraints.txt must not be older than the one of this protoc
+RUN pip install --no-cache-dir grpcio-tools==1.86.1
+COPY docker/object_detection.patch /tmp/object_detection.patch
+WORKDIR /models
+RUN git init -q . && \
+    git remote add origin https://github.com/tensorflow/models.git && \
+    git sparse-checkout set --cone research/object_detection official/modeling official/legacy/image_classification && \
+    git fetch -q --depth 1 --filter=blob:none origin ${TF_MODELS_COMMIT} && \
+    git checkout -q FETCH_HEAD && \
+    git apply /tmp/object_detection.patch && \
+    python -m grpc_tools.protoc -Iresearch --python_out=research research/object_detection/protos/*.proto && \
+    mkdir /object_detection_api && mv research/object_detection official /object_detection_api/
 
-# Fix Nvidia/Cuda repository key rotation
-RUN sed -i '/developer\.download\.nvidia\.com\/compute\/cuda\/repos/d' /etc/apt/sources.list.d/*
-RUN sed -i '/developer\.download\.nvidia\.com\/compute\/machine-learning\/repos/d' /etc/apt/sources.list.d/*  
-RUN apt-key del 7fa2af80 &&\
-    apt-get update && \
-    apt-get  install -y wget && \
-    wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu1804/x86_64/cuda-keyring_1.0-1_all.deb && \
-    dpkg -i cuda-keyring_1.0-1_all.deb
-
-    
-# Install apt dependencies
-RUN apt-get update && apt-get install -y \
-    git \
-    gpg-agent \
-    python3-cairocffi \
-    protobuf-compiler \
-    python3-pil \
-    python3-lxml \
-    python3-tk \
-    locales \
-    wget \
-    libgl1-mesa-dev \
-    cmake-mozilla
-
-# Install gcloud and gsutil commands
-# https://cloud.google.com/sdk/docs/quickstart-debian-ubuntu
-RUN export CLOUD_SDK_REPO="cloud-sdk-$(lsb_release -c -s)" && \
-    echo "deb http://packages.cloud.google.com/apt $CLOUD_SDK_REPO main" | tee -a /etc/apt/sources.list.d/google-cloud-sdk.list && \
-    curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | apt-key add - && \
-    apt-get update -y && apt-get install google-cloud-sdk -y
-
-# install cocoapi evaluation 
-RUN git clone --depth=1 https://github.com/cocodataset/cocoapi.git
-RUN pip install cython
-RUN cd /cocoapi/PythonAPI && make 
-
-
-# Add new user to avoid running as root
-WORKDIR /home/tensorflow
-RUN git clone --depth=1  https://github.com/tensorflow/models.git
-
-# copy coco api eval 
-RUN cp -r /cocoapi/PythonAPI/pycocotools /home/tensorflow/models/research/
-
-
-
-
-# Compile protobuf configs
-RUN (cd /home/tensorflow/models/research/ && protoc object_detection/protos/*.proto --python_out=.)
-WORKDIR /home/tensorflow/models/research/
-
-RUN cp object_detection/packages/tf2/setup.py ./
-ENV PATH="/home/tensorflow/.local/bin:${PATH}"
-
-
-
-RUN python -m pip install -U pip
-RUN python -m pip install .
-
-
-COPY docker/GPU/requirements.txt .
-RUN pip install -r requirements.txt
-
-
-
-# Set the locale (required for uvicorn)
-RUN sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen && \
-  dpkg-reconfigure --frontend=noninteractive locales && \
-  update-locale LANG=en_US.UTF-8
-ENV LANG en_US.UTF-8 
+FROM python:3.13-slim
+ENV PYTHONUNBUFFERED=1
+# the logs are shown in the GUI, which does not know the color codes of a terminal
+ENV NO_COLOR=1
 ENV TF_CPP_MIN_LOG_LEVEL=0
+# the Object Detection API only works with Keras 2 (tf-keras), not with Keras 3
+ENV TF_USE_LEGACY_KERAS=1
+ENV PYTHONPATH=/object_detection_api
+# the default GPU allocator of TensorFlow 2.22 fails with CUDA_ERROR_UNKNOWN on Docker Desktop (WSL 2)
+ENV TF_GPU_ALLOCATOR=cuda_malloc_async
+
+COPY docker/constraints.txt docker/requirements-no-deps.txt docker/GPU/requirements.txt /tmp/
+# The tensorflow/tensorflow:2.22.1-gpu image is not usable: it contains CUDA 12.3 and cuDNN 8, but
+# TensorFlow 2.22.1 needs CUDA 12.5 and cuDNN 9, so it would silently train on the CPU.
+RUN pip install --no-cache-dir -c /tmp/constraints.txt "tensorflow[and-cuda]==2.22.1"
+# --no-deps: tf-keras would install the tensorflow package on top of tensorflow-cpu,
+# lvis would install the opencv build that needs desktop libraries
+RUN pip install --no-cache-dir --no-deps -r /tmp/requirements-no-deps.txt && \
+    pip install --no-cache-dir -c /tmp/constraints.txt -r /tmp/requirements.txt
+COPY --from=object_detection /object_detection_api /object_detection_api
+
+# download the weights before copying the sources, so that a code change does not download them again
+COPY assets/networks.json assets/networks_url.json /tmp/weights/assets/
+COPY shared/helpers/weights_crawler.py /tmp/weights/
+WORKDIR /tmp/weights
+# some archives contain files only their owner may read
+RUN mkdir -p /weights && python weights_crawler.py && chmod -R a+rX /weights
+
 COPY ./ /training_api
 WORKDIR /training_api
-RUN python shared/helpers/weights_crawler.py
 
-CMD uvicorn main:app --host 0.0.0.0  --port 5252
+# not needed any more, its bundled packages are often reported as vulnerable
+RUN pip uninstall -y pip
 
+# the docker_sdk starts the jobs with its own user, so any user has to be able to write here
+RUN mkdir /assets && chmod 1777 /assets
+ENV HOME=/tmp
+USER 1000:1000
 
+# only connects, a request would show up in the logs of the training job
+HEALTHCHECK CMD ["python", "-c", "import socket; socket.create_connection(('127.0.0.1', 5252), 10)"]
 
-
-
-
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5252", "--no-use-colors"]

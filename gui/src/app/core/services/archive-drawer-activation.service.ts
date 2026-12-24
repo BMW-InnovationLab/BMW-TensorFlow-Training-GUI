@@ -11,7 +11,7 @@ export class ArchiveDrawerActivationService {
         this.isVisible.next(true);
     }
 
-    onStatusUpdate(): Observable<any> {
+    onStatusUpdate(): Observable<boolean> {
         return this.isVisible.asObservable();
     }
 }

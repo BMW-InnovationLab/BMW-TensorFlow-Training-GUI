@@ -23,7 +23,7 @@ class PathService(AbstractPathService):
                                                                     json_path["tensorboards_folder_on_host"])
             json_path["tensorboards_path"] = os.path.join(json_path["base_dir"], json_path["tensorboards_path"])
 
-            self.paths: Paths = Paths.parse_obj(json_path)
+            self.paths: Paths = Paths.model_validate(json_path)
 
     def get_paths(self) -> Paths:
         return self.paths

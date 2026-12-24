@@ -1,3 +1,4 @@
+import io
 import os
 import jsonschema
 import asyncio
@@ -7,7 +8,8 @@ import tensorflow.compat.v1 as tf
 from PIL import Image, ImageDraw, ImageFont
 from object_detection.utils import label_map_util
 from inference.base_inference_engine import AbstractInferenceEngine
-from inference.exceptions import InvalidModelConfiguration, InvalidInputData, ApplicationError
+from inference.image_loader import load_image
+from inference.exceptions import InvalidModelConfiguration, ApplicationError
 
 
 class InferenceEngine(AbstractInferenceEngine):
@@ -67,11 +69,8 @@ class InferenceEngine(AbstractInferenceEngine):
 
 	async def infer(self, input_data, draw, predict_batch):
 		await asyncio.sleep(0.00001)
-		try:
-			pillow_image = Image.open(input_data.file).convert('RGB')
-			np_image = np.array(pillow_image)
-		except Exception as e:
-			raise InvalidInputData('corrupted image')
+		pillow_image = load_image(input_data.file)
+		np_image = np.array(pillow_image)
 		try:
 			with open(self.model_path + '/config.json') as f:
 				data = json.load(f)
@@ -86,26 +85,22 @@ class InferenceEngine(AbstractInferenceEngine):
 				[self.d_boxes, self.d_scores, self.d_classes, self.num_d],
 				feed_dict={self.image_tensor: img_expanded})
 		classes_names = ([self.category_index.get(i) for i in classes[0]])
-		names_start = []
-		for name in classes_names:
-			if name is not None:
-				names_start.append(name['name'])
 		height, width, depth = np_image.shape
 		names = []
 		confidence = []
 		ids = []
 		bounding_boxes = []
 		for i in range(json_predictions):
-			if scores[0][i] * 100 >= json_confidence:
+			if scores[0][i] * 100 >= json_confidence and classes_names[i] is not None:
 				ymin = int(round(boxes[0][i][0] * height)) if int(round(boxes[0][i][0] * height)) > 0 else 0
-				xmin = int(round(boxes[0][i][1] * width)) if int(round(boxes[0][i][1] * height)) > 0 else 0
+				xmin = int(round(boxes[0][i][1] * width)) if int(round(boxes[0][i][1] * width)) > 0 else 0
 				ymax = int(round(boxes[0][i][2] * height)) if int(round(boxes[0][i][2] * height)) > 0 else 0
-				xmax = int(round(boxes[0][i][3] * width)) if int(round(boxes[0][i][3] * height)) > 0 else 0
+				xmax = int(round(boxes[0][i][3] * width)) if int(round(boxes[0][i][3] * width)) > 0 else 0
 				tmp = dict([('left', xmin), ('top', ymin), ('right', xmax), ('bottom', ymax)])
 				bounding_boxes.append(tmp)
 				confidence.append(float(scores[0][i] * 100))
 				ids.append(int(classes[0][i]))
-				names.append(names_start[i])
+				names.append(classes_names[i]['name'])
 
 		responses_list = zip(names, confidence, bounding_boxes, ids)
 
@@ -123,7 +118,7 @@ class InferenceEngine(AbstractInferenceEngine):
 			return response
 		else:
 			try:
-				self.draw_image(pillow_image, response)
+				return self.draw_image(pillow_image, response)
 			except ApplicationError as e:
 				raise e
 			except Exception as e:
@@ -139,10 +134,10 @@ class InferenceEngine(AbstractInferenceEngine):
 
 	def draw_image(self, image, response):
 		"""
-		Draws on image and saves it.
+		Draws on image and returns it as png.
 		:param image: image of type pillow image
 		:param response: inference response
-		:return:
+		:return: bytes of the png image
 		"""
 		draw = ImageDraw.Draw(image)
 		for bbox in response['bounding-boxes']:
@@ -152,7 +147,9 @@ class InferenceEngine(AbstractInferenceEngine):
 			top = bbox['coordinates']['top']
 			conf = "{0:.2f}".format(bbox['confidence'])
 			draw.text((int(left), int(top) - 20), str(conf) + "% " + str(bbox['ObjectClassName']), 'red', self.font)
-		image.save('./result.jpg', 'PNG')
+		output = io.BytesIO()
+		image.save(output, 'PNG')
+		return output.getvalue()
 
 
 	def free(self):

@@ -1,112 +1,70 @@
 import sqlite3
+from contextlib import closing
+from typing import List, Optional
 
 from domain.models.container_info import ContainerInfo
 
-conn = sqlite3.connect('/docker_sdk_api/assets/aliases.db')
+DB_PATH = '/docker_sdk_api/assets/aliases.db'
 
 
-def add_alias(name: str, alias: str, model: str, dataset: str, author: str):
-    c = conn.cursor()
-    c.execute("CREATE TABLE IF NOT EXISTS aliasTable (name, alias, model, dataset, author)")
-
-    data = (name, alias, model, dataset, author)
-    c.execute("INSERT INTO aliasTable VALUES (?,?,?,?,?)", data)
-
-    conn.commit()
+def _connect() -> sqlite3.Connection:
+    # one connection per call, a sqlite3 connection can only be used by the thread that opened it
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("CREATE TABLE IF NOT EXISTS aliasTable (name, alias, model, dataset, author)")
+    conn.execute("CREATE TABLE IF NOT EXISTS tensorboardTable (name, port)")
+    return conn
 
 
-def get_all_from_name(name: str):
-    try:
-        c = conn.cursor()
+def _fetch_one(query: str, value: str) -> Optional[tuple]:
+    with closing(_connect()) as conn:
+        return conn.execute(query, (value,)).fetchone()
 
-        data = (name,)
 
-        c.execute("SELECT alias, model, dataset, author FROM aliasTable WHERE name=?", data)
-        record = c.fetchone()
-        container_info: ContainerInfo = ContainerInfo(name=record[0], model=record[1], dataset=record[2],
-                                                      author=record[3])
-        return container_info
+def add_alias(name: str, alias: str, model: str, dataset: str, author: str) -> None:
+    with closing(_connect()) as conn, conn:
+        # the row of a previous job with the same name would shadow this one
+        conn.execute("DELETE FROM aliasTable WHERE alias=? OR name=?", (alias, name))
+        conn.execute("INSERT INTO aliasTable VALUES (?,?,?,?,?)", (name, alias, model, dataset, author))
 
-    except:
+
+def get_all_from_name(name: str) -> Optional[ContainerInfo]:
+    record = _fetch_one("SELECT alias, model, dataset, author FROM aliasTable WHERE name=?", name)
+    if record is None:
         return None
+    return ContainerInfo(name=record[0], model=record[1], dataset=record[2], author=record[3])
 
 
-def get_name_from_alias(alias: str):
-    try:
-        c = conn.cursor()
-
-        data = (alias,)
-
-        c.execute("SELECT name FROM aliasTable WHERE alias=?", data)
-        return c.fetchone()[0]
-
-    except:
-        return None
+def get_name_from_alias(alias: str) -> Optional[str]:
+    record = _fetch_one("SELECT name FROM aliasTable WHERE alias=?", alias)
+    return record[0] if record else None
 
 
-def get_alias_from_name(name: str):
-    try:
-        c = conn.cursor()
-
-        data = (name,)
-
-        c.execute("SELECT alias FROM aliasTable WHERE name=?", data)
-        return c.fetchone()[0]
-
-    except:
-        return None
+def get_alias_from_name(name: str) -> Optional[str]:
+    record = _fetch_one("SELECT alias FROM aliasTable WHERE name=?", name)
+    return record[0] if record else None
 
 
-def delete_alias(alias: str):
-    c = conn.cursor()
-
-    data = (alias,)
-
-    c.execute("DELETE FROM aliasTable WHERE alias=?", data)
-    conn.commit()
+def delete_alias(alias: str) -> None:
+    with closing(_connect()) as conn, conn:
+        conn.execute("DELETE FROM aliasTable WHERE alias=?", (alias,))
 
 
-def register_tensorboard_mapping(name: str, port: int):
-    c = conn.cursor()
-    c.execute("CREATE TABLE IF NOT EXISTS tensorboardTable (name, port)")
-
-    data = (name, port)
-    c.execute("INSERT INTO tensorboardTable VALUES (?,?)", data)
-    conn.commit()
+def register_tensorboard_mapping(name: str, port: int) -> None:
+    with closing(_connect()) as conn, conn:
+        conn.execute("DELETE FROM tensorboardTable WHERE name=?", (name,))
+        conn.execute("INSERT INTO tensorboardTable VALUES (?,?)", (name, port))
 
 
-def get_tensorboard_port_from_name(name: str):
-    try:
-        c = conn.cursor()
-
-        data = (name,)
-        c.execute("SELECT port FROM tensorboardTable WHERE name=?", data)
-
-        return c.fetchone()[0]
-
-    except:
-        return None
+def get_tensorboard_port_from_name(name: str) -> Optional[int]:
+    record = _fetch_one("SELECT port FROM tensorboardTable WHERE name=?", name)
+    return record[0] if record else None
 
 
-def get_all_ports() -> list:
-    try:
-        c = conn.cursor()
-
-        c.execute("SELECT port FROM tensorboardTable")
-        result = [str(item[0]) for item in c.fetchall()]
-        return result
-
-    except:
-        return list()
+def get_all_ports() -> List[str]:
+    with closing(_connect()) as conn:
+        return [str(port) for port, in conn.execute("SELECT port FROM tensorboardTable")]
 
 
-def delete_tensorboard_mapping(name: str):
-    try:
-        c = conn.cursor()
-
-        data = (name,)
-        c.execute("DELETE FROM tensorboardTable WHERE name=?", data)
-        conn.commit()
-
-    except:
-        return None
+def delete_tensorboard_mapping(name: str) -> None:
+    with closing(_connect()) as conn, conn:
+        conn.execute("DELETE FROM tensorboardTable WHERE name=?", (name,))

@@ -1,7 +1,6 @@
 import json
 import os
 import shutil
-from distutils.dir_util import copy_tree
 from typing import Dict, Any
 
 from application.paths.services.path_service import PathService
@@ -37,7 +36,7 @@ class InferenceModelExportService(AbstractInferenceModelExportService):
         architecture: str = network_name.split('-')[0]
         number_of_classes: int = len(get_labels_from_json_file(self.path.object_classes_path))
         config: Dict[str, Any] = InferenceConfiguration(network=architecture,
-                                                        number_of_classes=number_of_classes).dict()
+                                                        number_of_classes=number_of_classes).model_dump()
         config_json_path: str = os.path.join(inference_model_path, 'config.json')
 
         with open(config_json_path, 'w') as f:
@@ -56,7 +55,7 @@ class InferenceModelExportService(AbstractInferenceModelExportService):
             shutil.copy2(os.path.join(self.path.training_dir, 'object-detection.pbtxt'), inference_model_path)
             shutil.copy2(os.path.join(self.path.model_dir, 'pipeline.config'), inference_model_path)
 
-            copy_tree(saved_model_frozen_dir, inference_model_path)
+            shutil.copytree(saved_model_frozen_dir, inference_model_path, dirs_exist_ok=True)
             # shutil.copy2(saved_model_frozen_dir, inference_model_path)
         except Exception as e:
             raise PathNotFound(additional_message=e.__str__(), path=saved_model_frozen_dir)

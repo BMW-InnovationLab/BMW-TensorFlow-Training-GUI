@@ -2,9 +2,10 @@ import sys
 from typing import List
 from models import ApiResponse
 from inference.errors import Error
-from starlette.responses import FileResponse
+from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
-from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from browser_origin_middleware import BrowserOriginMiddleware
 from deep_learning_service import DeepLearningService
 from fastapi import FastAPI, Form, File, UploadFile, Header
 from inference.exceptions import ModelNotFound, InvalidModelConfiguration, ApplicationError, ModelNotLoaded, \
@@ -16,12 +17,15 @@ sys.path.append('./inference')
 
 dl_service = DeepLearningService()
 error_logging = Error()
-app = FastAPI(version='1.0', title='BMW InnovationLab tensorflow 2.5.0  inference Automation',
-			  description="<b>API for performing tensorflow 2.5.0  inference</b></br></br>"
+app = FastAPI(version='1.0', title='BMW InnovationLab tensorflow inference Automation',
+			  description="<b>API for performing tensorflow inference</b></br></br>"
 						  "<b>Contact the developers:</b></br>"
 						  "<b>Hadi Koubeissy: <a href='mailto:hadi.koubeissy@inmind.ai'>hadi.koubeissy@inmind.ai</a></b></br>"
 						  "<b>BMW Innovation Lab: <a href='mailto:innovation-lab@bmw.de'>innovation-lab@bmw.de</a></b>")
 
+
+app.add_middleware(BrowserOriginMiddleware)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
 # app.mount("/public", StaticFiles(directory="/main/public"), name="public")
 
@@ -77,7 +81,10 @@ def get_labels_custom(model: str = Form(...)):
 	:param model: Model name or model hash
 	:return: A list of the model's labels with their hashed values
 	"""
-	return dl_service.get_labels_custom(model)
+	try:
+		return dl_service.get_labels_custom(model)
+	except ApplicationError as e:
+		return ApiResponse(success=False, error=e)
 
 
 @app.get('/models/{model_name}/load')
@@ -156,8 +163,8 @@ async def predict_image(model_name: str, input_data: UploadFile = File(...)):
 	"""
 	try:
 		output = await dl_service.run_model(model_name, input_data, draw=True, predict_batch=False)
-		error_logging.info('request successful;' + str(output))
-		return FileResponse("/main/result.jpg", media_type="image/jpg")
+		error_logging.info('request successful')
+		return Response(output, media_type="image/png")
 	except ApplicationError as e:
 		error_logging.warning(model_name + ';' + str(e))
 		return ApiResponse(success=False, error=e)
@@ -173,8 +180,10 @@ async def list_model_labels(model_name: str):
 	:param model_name: Model name
 	:return: List of model's labels
 	"""
-	labels = dl_service.get_labels(model_name)
-	return ApiResponse(data=labels)
+	try:
+		return ApiResponse(data=dl_service.get_labels(model_name))
+	except ApplicationError as e:
+		return ApiResponse(success=False, error=e)
 
 
 @app.get('/models/{model_name}/config')
@@ -184,6 +193,8 @@ async def list_model_config(model_name: str):
 	:param model_name: Model name
 	:return: List of model's configuration
 	"""
-	config = dl_service.get_config(model_name)
-	return ApiResponse(data=config)
+	try:
+		return ApiResponse(data=dl_service.get_config(model_name))
+	except ApplicationError as e:
+		return ApiResponse(success=False, error=e)
 

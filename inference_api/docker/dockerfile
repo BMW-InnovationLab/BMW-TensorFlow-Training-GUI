@@ -1,31 +1,21 @@
-FROM tensorflow/tensorflow:2.5.0
+FROM python:3.13-slim
 
-COPY docker/requirements.txt .
+ENV PYTHONUNBUFFERED=1
+
+COPY docker/requirements.txt docker/constraints.txt /tmp/
+RUN pip install --no-cache-dir -c /tmp/constraints.txt "tensorflow-cpu==2.22.1" -r /tmp/requirements.txt
 
 COPY src/main /main
-
-
-# Install python dependencies
-RUN apt-get update && apt-get install -y \
-  locales \
-  python3 \
-  python3-pip \
-  pkg-config\
-  curl 
-
-
-RUN python3 -m pip install -U pip
-RUN pip3 install -r requirements.txt
-
-# Set the locale (required for uvicorn)
-RUN sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen && \
-  dpkg-reconfigure --frontend=noninteractive locales && \
-  update-locale LANG=en_US.UTF-8
-ENV LANG en_US.UTF-8 
-
 WORKDIR /main
+# the log files are written by whatever user the container runs as
+RUN mkdir -p logs && chmod 1777 logs
+
+# not needed any more, its bundled packages are often reported as vulnerable
+RUN pip uninstall -y pip
+
+# run_cpu.yml and run_gpu.yml replace it with the owner of the mounted folders
+USER 1000:1000
+
+HEALTHCHECK CMD ["python", "-c", "from http.client import HTTPConnection as C; c = C('127.0.0.1', 4343, timeout=10); c.request('GET', '/openapi.json'); exit(c.getresponse().status != 200)"]
 
 CMD ["uvicorn", "start:app", "--host", "0.0.0.0", "--port", "4343"]
-
-
-

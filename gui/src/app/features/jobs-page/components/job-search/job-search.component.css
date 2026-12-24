@@ -17,7 +17,7 @@
     position: relative;
 }
 
-.filter > nz-input-group {
+.filter > nz-input-wrapper {
     width: 40%;
     white-space: nowrap;
     overflow: hidden;
@@ -34,11 +34,11 @@
     box-shadow: none !important;
 }
 
-nz-input-group {
+nz-input-wrapper {
     margin-bottom: 1rem;
 }
 
-::ng-deep nz-input-group.input-search {
+::ng-deep nz-input-wrapper.input-search {
     outline: none;
     border: none;
     border-bottom: 1px solid #ff005b;
@@ -68,7 +68,7 @@ nz-select {
 }
 
 @media screen and (max-width: 992px) {
-    .filter > nz-input-group {
+    .filter > nz-input-wrapper {
         width: 50%;
     }
 
@@ -86,7 +86,7 @@ nz-select {
         justify-content: space-evenly;
         margin: 0;
     }
-    .filter > nz-input-group {
+    .filter > nz-input-wrapper {
         width: 100%;
     }
 

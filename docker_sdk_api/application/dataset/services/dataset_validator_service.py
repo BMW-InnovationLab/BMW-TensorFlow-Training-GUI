@@ -7,6 +7,7 @@ from application.dataset.models.label_extension import LabelExtension
 from application.dataset.models.image_extension import ImageExtension
 from typing import List, Dict
 from domain.models.paths import Paths
+from shared.helpers.path_validator import safe_join
 
 
 class DatasetValidatorService(AbstractDatasetValidatorService):
@@ -17,7 +18,7 @@ class DatasetValidatorService(AbstractDatasetValidatorService):
         images: List[str] = os.listdir(os.path.join(dataset_folder, 'images/'))
         # list images and compare them with supported types
         for image in images:
-            if image.lower().split('.')[1] not in list(ImageExtension.__members__):
+            if os.path.splitext(image.lower())[1][1:] not in list(ImageExtension.__members__):
                 return False
         return True
 
@@ -25,16 +26,16 @@ class DatasetValidatorService(AbstractDatasetValidatorService):
         labels: List[str] = os.listdir(os.path.join(dataset_folder, 'labels/', labels_type))
         # list labels and compare with supported types
         for label in labels:
-            if label.lower().split('.')[1] != LabelExtension(labels_type).name:
+            if os.path.splitext(label.lower())[1][1:] != LabelExtension(labels_type).name:
                 return False
         return True
 
     def validate_dataset(self, dataset_info: DatasetInfo) -> None:
 
         # validate dataset folder structure
-        dataset_folder: str = os.path.join(self.path.dataset_folder, dataset_info.dataset_path)
+        dataset_folder: str = safe_join(self.path.dataset_folder, dataset_info.dataset_path)
         if os.path.isdir(os.path.join(dataset_folder, 'images')) and os.path.isdir(
-                os.path.join(dataset_folder, 'labels/', dataset_info.labels_type)) and os.path.isfile(
+                safe_join(os.path.join(dataset_folder, 'labels'), dataset_info.labels_type)) and os.path.isfile(
             os.path.join(dataset_folder, 'objectclasses.json')):
             # check folder contents
             if self._check_image_format(dataset_folder=dataset_folder) and self._check_labels_format(

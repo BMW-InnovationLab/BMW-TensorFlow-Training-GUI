@@ -5,6 +5,7 @@ import os
 from domain.models.network_info import NetworkInfo
 from typing import List
 from domain.exceptions.models_exception import PathNotFound
+from shared.helpers.path_validator import safe_join
 
 
 class CheckpointService(AbstractCheckpointService):
@@ -33,7 +34,7 @@ class CheckpointService(AbstractCheckpointService):
 
     def get_checkpoint(self, network_info: NetworkInfo) -> List[str]:
         checkpoints_list: List[str] = []
-        network_checkpoints_folder: str = os.path.join(self.path.checkpoint_path, network_info.network_architecture)
+        network_checkpoints_folder: str = safe_join(self.path.checkpoint_path, network_info.network_architecture)
         try:
             if os.path.isdir(network_checkpoints_folder):
                 for folder in os.listdir(network_checkpoints_folder):

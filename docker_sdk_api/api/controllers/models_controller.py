@@ -21,7 +21,7 @@ list of str
 
 
 @router.get("/architecture")
-async def get_all_architecture():
+def get_all_architecture():
     try:
         return models_architecture_service.get_architecture()
     except ApplicationError as e:
@@ -48,7 +48,7 @@ list of str
 
 
 @router.post("/checkpoints")
-async def get_checkpoints(network_info: NetworkInfo):
+def get_checkpoints(network_info: NetworkInfo):
     try:
         return checkpoint_service.get_checkpoint(network_info=network_info)
     except ApplicationError as e:
@@ -68,7 +68,7 @@ list of str
 
 
 @router.get("/downloadable")
-async def get_downloadable_models():
+def get_downloadable_models():
     try:
         return download_models_service.get_downloadable_models()
     except ApplicationError as e:

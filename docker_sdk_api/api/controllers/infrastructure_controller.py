@@ -21,7 +21,7 @@ list of str
 
 
 @router.get("/gpu/info")
-async def get_gpu_info():
+def get_gpu_info():
     try:
         return GpuService().get_gpu_info()
     except ApplicationError as e:
@@ -41,7 +41,7 @@ list of str
 
 
 @router.get("/used/ports")
-async def get_used_ports():
+def get_used_ports():
     try:
         return PortScannerService().get_used_ports()
     except ApplicationError as e:
@@ -67,7 +67,7 @@ str
 
 
 @router.post("/tensorboard/port")
-async def get_tensorboard_ports(container_info: ContainerInfo):
+def get_tensorboard_ports(container_info: ContainerInfo):
     try:
         return tensorboard_port_service.get_tensorboard_port(container_info=container_info)
     except ApplicationError as e:
@@ -93,7 +93,7 @@ int
 
 
 @router.post("/archived/tensorboard/port")
-async def get_tensorboard_ports(container_info: ContainerInfo):
+def get_tensorboard_ports(container_info: ContainerInfo):
     try:
         return tensorboard_port_service.get_archived_tensorboard_port(container_info=container_info)
     except ApplicationError as e:

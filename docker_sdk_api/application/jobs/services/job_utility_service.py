@@ -20,24 +20,24 @@ class JobUtilityService(AbstractJobUtilityService):
         # get running containers by image name
         containers: List[str] = []
         try:
-            for container in self.client.containers.list():
-                if container.image.attrs['RepoTags'][0] == self.path.image_name + ":latest":
+            for container in self.client.containers.list(ignore_removed=True):
+                if container.attrs['Config']['Image'] == self.path.image_name:
                     containers.append(get_alias_from_name(container.name))
             # None values may appear when a container is not inside the DB
             return list(filter(None, containers))
         except Exception as e:
-            raise ListIndexOutOfRange(additional_message="Container ID: ", container_id=container.short_id)
+            raise ContainerNotFound(additional_message=e.__str__())
 
     def get_all_jobs(self) -> List[ContainerInfo]:
         containers: List[ContainerInfo] = []
         try:
-            for container in self.client.containers.list():
-                if container.image.attrs['RepoTags'][0] == self.path.image_name + ":latest":
+            for container in self.client.containers.list(ignore_removed=True):
+                if container.attrs['Config']['Image'] == self.path.image_name:
                     containers.append(get_all_from_name(container.name))
             # None values may appear when a container is not inside the DB
             return list(filter(None, containers))
         except Exception as e:
-            raise ListIndexOutOfRange(additional_message="Container ID: ", container_id=container.short_id)
+            raise ContainerNotFound(additional_message=e.__str__())
 
     def get_finished_jobs(self) -> List[str]:
         downloadable_models: List[str] = []
@@ -61,7 +61,7 @@ class JobUtilityService(AbstractJobUtilityService):
         container_alias: str = get_name_from_alias(alias=container_info.name)
 
         try:
-            for container in self.client.containers.list():
+            for container in self.client.containers.list(ignore_removed=True):
                 if container.name == container_alias:
                     logs = container.logs()
 

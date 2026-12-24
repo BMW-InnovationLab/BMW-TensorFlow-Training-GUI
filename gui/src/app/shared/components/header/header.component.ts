@@ -1,26 +1,37 @@
-import {Component, Input, OnChanges, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, HostListener, Input, OnChanges, OnInit} from '@angular/core';
 import {HeaderTitle} from '../../../core/domain/enums/header-title';
-import {environment} from '../../../../environments/environment.prod';
+import {environment} from '../../../../environments/environment';
 import {ArchiveDrawerActivationService} from "../../../core/services/archive-drawer-activation.service";
-import {ContainerInfo} from "../../../core/domain/models/container-info";
+import {ContainerInfo} from '../../../core/domain/models/container-info';
+import {DownloadableModels} from '../../../core/domain/models/downloadable-models';
+
+interface HeaderSetting {
+    link: string;
+    tooltip: string;
+    iconType: string;
+    theme: 'fill' | 'outline';
+}
 
 @Component({
     selector: 'app-header',
     templateUrl: './header.component.html',
-    styleUrls: ['./header.component.css']
+    styleUrl: './header.component.css',
+    standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class HeaderComponent implements OnInit, OnChanges {
-    @Input() title: HeaderTitle;
-    @Input() downloadableModels = [];
-    @Input() finishedJobs = [];
-    @Input() allJobs?: Array<ContainerInfo> = [];
+    @Input({required: true}) title!: HeaderTitle;
+    @Input() downloadableModels?: DownloadableModels;
+    @Input() finishedJobs: string[] = [];
+    @Input() allJobs: Array<ContainerInfo> = [];
     public readonly modelsUrl = environment.url + environment.baseEndPoint + '/models_services/';
-    public downloadableModelsKeys = [];
-    public downloadableModelsValues = [];
-    public popoverPlacement = 'bottomRight' || 'bottom';
+    public downloadableModelsKeys: string[] = [];
+    public downloadableModelsValues: string[] = [];
+    public popoverPlacement: 'bottomRight' | 'bottom' = 'bottomRight';
     public updateInJobs = false;
-    public headerSettings: Record<HeaderTitle, any>;
-    public mobile: boolean;
+    private modelsLoaded = false;
+    public headerSettings!: Record<HeaderTitle, HeaderSetting>;
+    public mobile = false;
 
 
     constructor(private archiveDrawerActivationService: ArchiveDrawerActivationService) {
@@ -45,7 +56,9 @@ export class HeaderComponent implements OnInit, OnChanges {
     }
 
     ngOnChanges() {
-        this.downloadableModels !== undefined ? this.setDownloadableModels() : this.updateInJobs = false;
+        if (this.downloadableModels) {
+            this.setDownloadableModels(this.downloadableModels);
+        }
     }
 
     public onDownloadableModelClick() {
@@ -72,26 +85,18 @@ export class HeaderComponent implements OnInit, OnChanges {
         return -1;
     }
 
-    private initializeScreenSettings() {
+    @HostListener('window:resize')
+    public initializeScreenSettings() {
         this.mobile = window.screen.width <= 768;
-        window.onresize = () => {
-            this.mobile = window.screen.width <= 768;
-        };
     }
 
-    private setDownloadableModels() {
-        if (this.downloadableModelsKeys.length < this.downloadableModels.length) {
+    private setDownloadableModels(models: DownloadableModels) {
+        // the first answer after opening the page is not news
+        if (this.modelsLoaded && this.downloadableModelsKeys.length < Object.keys(models).length) {
             this.updateInJobs = true; // a new job is available to download
         }
-        this.downloadableModelsKeys = [];
-        this.downloadableModelsValues = [];
-        const downloadableModels = [];
-        for (const [key, value] of Object.entries(this.downloadableModels)) {
-            downloadableModels.push({
-                model: key,
-                network: value
-            });
-        }
+        this.modelsLoaded = true;
+        const downloadableModels = Object.entries(models).map(([model, network]) => ({model, network}));
 
         downloadableModels.sort((a, b) => a.model.localeCompare(b.model));
         this.downloadableModelsKeys = downloadableModels.map(item => item.model);
@@ -102,7 +107,7 @@ export class HeaderComponent implements OnInit, OnChanges {
         return this.title === HeaderTitle.CREATE;
     }
 
-    public makeUrl(index){
-        return this.modelsUrl + encodeURIComponent(this.downloadableModelsValues[index]) + '/' + this.downloadableModelsKeys[index];
+    public makeUrl(index: number) {
+        return this.modelsUrl + encodeURIComponent(this.downloadableModelsValues[index]) + '/' + encodeURIComponent(this.downloadableModelsKeys[index]);
     }
 }

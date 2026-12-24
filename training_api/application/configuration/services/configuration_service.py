@@ -9,6 +9,7 @@ from domain.exceptions.configuration_exception import ConfigurationPipelineNotFo
 from domain.models.network_information import NetworkInformation
 from domain.models.paths import Paths
 from domain.services.contract.abstract_configuration_service import AbstractConfigurationService
+from shared.helpers.learning_rate import get_default_learning_rate
 from shared.helpers.object_classes_from_json import get_labels_from_json_file
 from domain.exceptions.configuration_exception import DefaultConfigurationFileNotFound
 
@@ -44,7 +45,7 @@ class ConfigurationService(AbstractConfigurationService):
     def _get_network_learning_rate_base(self,network_architecture:str)-> float :
         network_path: str = os.path.join(self.path.weights_dir,network_architecture,"pipeline.config")
         content :Dict[str, str] = get_configs_from_pipeline_file(network_path)
-        return round(content['train_config'].optimizer.momentum_optimizer.learning_rate.cosine_decay_learning_rate.learning_rate_base, 5)
+        return get_default_learning_rate(content['train_config'])
 
 
     def get_configurations(self, network_info: NetworkInformation) -> str:

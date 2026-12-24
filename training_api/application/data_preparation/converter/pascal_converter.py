@@ -16,6 +16,6 @@ class PascalConverter(AbstractConverterService):
         # output_path: str = os.path.join(self.path.training_dir, 'labels.csv')
         labels_path: str = os.path.join(self.path.labels_dir, "pascal")
 
-        labels_df = xml_to_csv(labels_path=labels_path, column_name=column_name)
+        labels_df = xml_to_csv(labels_path=labels_path, images_path=self.path.images_dir, column_name=column_name)
         # labels_df.to_csv(output_path, index=None)
         return labels_df

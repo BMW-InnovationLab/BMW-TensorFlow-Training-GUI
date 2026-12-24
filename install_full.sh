@@ -1,34 +1,10 @@
 #!/bin/bash
-# This will install docker following [https://docs.docker.com/install/linux/docker-ce/ubuntu/]
-sudo apt-get remove docker docker-engine docker.io
-sudo apt-get update
+# Installs Docker Engine with the compose plugin, see https://docs.docker.com/engine/install/ubuntu/
+sudo apt-get remove -y docker docker-engine docker.io docker-compose
 
-sudo apt-get install \
-    apt-transport-https \
-    ca-certificates \
-    curl \
-    gnupg-agent \
-    software-properties-common
+./install_compose.sh
 
-
-
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
-sudo apt-key fingerprint 0EBFCD88
-
-sudo add-apt-repository \
-   "deb [arch=amd64] https://download.docker.com/linux/ubuntu \
-   $(lsb_release -cs) \
-   stable"
-
-sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io
-sudo groupadd docker
-sudo usermod -aG docker ${USER}
-docker run hello-world
-
-
-#This will install docker-compose following [https://docs.docker.com/compose/install/]
-sudo curl -L "https://github.com/docker/compose/releases/download/1.25.0/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-sudo chmod +x /usr/local/bin/docker-compose
-sudo ln -s /usr/local/bin/docker-compose /usr/bin/docker-compose
-docker-compose --version
+sudo groupadd -f docker
+sudo usermod -aG docker "${USER}"
+sudo docker run --rm hello-world
+echo "Log out and back in to use docker without sudo"

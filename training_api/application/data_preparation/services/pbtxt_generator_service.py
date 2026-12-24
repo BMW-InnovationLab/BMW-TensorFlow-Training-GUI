@@ -31,6 +31,9 @@ class PbtxtGeneratorService(AbstractPbtxtGenratorService):
         labels: Dict[str, str] = get_labels_from_json_file(self.path.object_classes_path)
         f = open(os.path.join(self.path.training_dir, 'object-detection.pbtxt'), 'w+')
         for key, value in labels.items():
+            if any(ord(character) < 32 for character in value):
+                raise ValueError(f'The class name {value!r} contains a line break or another control character ')
+            value = value.replace('\\', '\\\\').replace('"', '\\"')
             f.write('item { \n')
             f.write('  name: "' + value + '"\n')
             f.write('  id: ' + key + '\n')

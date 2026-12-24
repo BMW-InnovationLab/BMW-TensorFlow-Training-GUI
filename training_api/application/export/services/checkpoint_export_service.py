@@ -1,6 +1,5 @@
 import os
 import shutil
-from distutils.dir_util import copy_tree
 
 from application.paths.services.path_service import PathService
 from domain.exceptions.export_exception import PathNotFound
@@ -42,6 +41,6 @@ class CheckpointExportService(AbstractCheckpointExportService):
             os.makedirs(model_checkpoint)
 
             # shutil.copy2(model_export_dir, model_checkpoint)
-            copy_tree(model_export_dir, model_checkpoint)
+            shutil.copytree(model_export_dir, model_checkpoint, dirs_exist_ok=True)
         except Exception as e:
             raise PathNotFound(additional_message=e.__str__(), path=model_export_dir)

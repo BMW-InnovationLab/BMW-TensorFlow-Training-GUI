@@ -15,3 +15,4 @@ class Paths(BaseModel):
     networks_path: str
     tensorboards_folder_on_host: str
     tensorboards_path: str
+    jobs_network: str = "tf2_training_jobs"

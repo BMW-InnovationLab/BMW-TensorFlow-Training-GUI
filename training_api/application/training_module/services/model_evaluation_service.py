@@ -40,4 +40,5 @@ class ModelEvaluationService(AbstractModelEvaluationService):
             checkpoint_dir=self.path.model_dir,
             override_eval_num_epochs=True,
             wait_interval=180,
-            timeout=3600)
+            # a checkpoint may take hours on a slow machine, the evaluation ends with the last one
+            timeout=None)

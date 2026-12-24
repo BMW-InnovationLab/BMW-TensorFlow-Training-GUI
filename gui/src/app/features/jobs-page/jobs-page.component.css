@@ -75,6 +75,11 @@ body, html {
     border-bottom: 0 !important;
 }
 
+/* close icon on the right side of the title */
+::ng-deep .archive-drawer .ant-drawer-header-title {
+    flex-direction: row-reverse;
+}
+
 ::ng-deep .archive-drawer .ant-drawer-header .anticon {
     font-size: 1.5em;
 }

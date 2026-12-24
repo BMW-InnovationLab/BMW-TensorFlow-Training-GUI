@@ -26,7 +26,7 @@ ApiResponse
 
 
 @router.post('/refresh')
-async def refresh_tensorboard(container_info: ContainerInfo):
+def refresh_tensorboard(container_info: ContainerInfo):
     try:
         tensorboard_refresh_service.tensorboard_refresh(container_info)
         return ApiResponse(success=True)
@@ -52,7 +52,7 @@ ApiResponse
 
 
 @router.post('/delete')
-async def delete_tensorboard(container_info: ContainerInfo):
+def delete_tensorboard(container_info: ContainerInfo):
     try:
         tensorboard_service.tensorboard_delete(container_info)
         return ApiResponse(success=True)

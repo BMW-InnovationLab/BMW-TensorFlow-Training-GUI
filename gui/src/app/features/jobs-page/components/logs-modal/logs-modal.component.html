@@ -10,13 +10,16 @@
                            }"
           [nzFooter]="modalFooter"
           [nzTitle]="'Logs | ' + modalSettings.specificLogsJobTitle"
-          hidden
           nzWidth="70%"
           nzWrapClassName="vertical-center-modal"
 >
 
     <!--                    this fills the modal-->
-    <span *ngFor="let log of data.slice().reverse()">  {{log}}<br/> </span>
+    <ng-container *nzModalContent>
+        @for (log of data.slice().reverse(); track $index) {
+            <span>  {{log}}<br/> </span>
+        }
+    </ng-container>
 </nz-modal>
 
 <!--                  template for the footer of the modal-->

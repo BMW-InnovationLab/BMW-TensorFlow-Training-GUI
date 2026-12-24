@@ -4,6 +4,7 @@ from typing import Dict
 from domain.models import hyper_parameter_information
 from domain.models.paths import Paths
 from domain.services.contract.abstract_configure_network_service import AbstractConfigureNetworkService
+from shared.helpers.learning_rate import set_base_learning_rate
 from shared.helpers.path_helper import get_path_configuration
 
 
@@ -33,19 +34,12 @@ class SsdResnet152V1FpnS2(AbstractConfigureNetworkService):
         train_config: Dict[str, str] = config_file_content['train_config']
         train_config.batch_size = config_params.batch_size
 
-        # adjust warming up learning rate to be larger or equal to base learning rate
-        if float(config_params.learning_rate) < float(
-                train_config.optimizer.momentum_optimizer.learning_rate.cosine_decay_learning_rate.warmup_learning_rate):
-            ratio: float = float(
-                train_config.optimizer.momentum_optimizer.learning_rate.cosine_decay_learning_rate.learning_rate_base / train_config.optimizer.momentum_optimizer.learning_rate.cosine_decay_learning_rate.warmup_learning_rate)
-            train_config.optimizer.momentum_optimizer.learning_rate.cosine_decay_learning_rate.warmup_learning_rate = round(
-                config_params.learning_rate / ratio, 5)
-
-        train_config.optimizer.momentum_optimizer.learning_rate.cosine_decay_learning_rate.learning_rate_base = config_params.learning_rate
+        set_base_learning_rate(train_config=train_config, base_learning_rate=config_params.learning_rate,
+                               training_steps=config_params.training_steps)
+        train_config.num_steps = config_params.training_steps
 
         train_config.fine_tune_checkpoint_type = "detection"
         train_config.use_bfloat16 = False
-        train_config.num_steps = config_params.training_steps
 
         if config_params.checkpoint_name is not None:
             checkpoint_path = os.path.join(self.path.checkpoints_dir, config_params.network_architecture,
