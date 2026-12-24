@@ -44,6 +44,10 @@ class ServableExportService(AbstractServableExportService):
         zip_file: str = os.path.join(zip_dir, zip_file_name)
 
         try:
-            shutil.make_archive(zip_file, 'zip', root_dir=servable_model_path)
+            # the job counts as finished as soon as the zip file exists, so it has to appear in one piece
+            archive: str = shutil.make_archive(os.path.join(self.path.export_dir, 'servable'), 'zip',
+                                               root_dir=servable_model_path)
+            shutil.move(archive, zip_file + '.part')
+            os.replace(zip_file + '.part', zip_file + '.zip')
         except Exception as e:
             raise PathNotFound(additional_message=e.__str__(), path=zip_file)

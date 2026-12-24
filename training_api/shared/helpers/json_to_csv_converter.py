@@ -31,7 +31,11 @@ def json_to_csv(labels_path, images_path, column_name) -> pd.DataFrame:
     images = os.listdir(images_path)
     random.shuffle(images)
     for image_filename in images:
-        with open(os.path.join(labels_path, image_filename.rsplit(".", 1)[0] + ".json"), "rb") as f:
+        label: str = os.path.join(labels_path, os.path.splitext(image_filename)[0] + ".json")
+        # images without a label are ignored
+        if not os.path.isfile(label):
+            continue
+        with open(label, "rb") as f:
             json_data = json.load(f)
 
         width, height = get_image_size(os.path.join(images_path, image_filename)).get_dimensions()

@@ -12,6 +12,7 @@ from domain.exceptions.application_error import ApplicationError
 from domain.models.labels_information import LabelsInformation
 from domain.models.paths import Paths
 from domain.services.contract.abstract_tfrecord_manager import AbstractDataPreparationManager
+from shared.helpers.box_cleaner import clean_boxes
 
 
 class DataPreparationManager(AbstractDataPreparationManager):
@@ -37,7 +38,7 @@ class DataPreparationManager(AbstractDataPreparationManager):
         self.tfrecords_generator = tfrecords_generator
 
     def _create_csv_files(self, labels_info: LabelsInformation) -> None:
-        labels_df: pd.DataFrame = self.labels_to_csv_converter.convert_to_csv(labels_info=labels_info)
+        labels_df: pd.DataFrame = clean_boxes(self.labels_to_csv_converter.convert_to_csv(labels_info=labels_info))
         self.dataset_splitter.split_dataset(labels_df=labels_df, labels_info=labels_info)
 
 

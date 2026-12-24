@@ -41,8 +41,9 @@ class ExportManager(AbstractExportManager):
             self.export_inference_graph_service.export_model()
             self.checkpoint_writer_service.save_checkpoint(network_info=network_info)
             self.inference_model_writer_service.save_inference_model(network_info=network_info)
-            self.servable_writer_service.save_servable_model(network_info=network_info)
             self.tensorboard_writer_service.save_tensorboard(network_info=network_info)
+            # has to be the last step, the job is finished afterwards and may be closed
+            self.servable_writer_service.save_servable_model(network_info=network_info)
 
             print("Training Finished")
         except Exception as e:

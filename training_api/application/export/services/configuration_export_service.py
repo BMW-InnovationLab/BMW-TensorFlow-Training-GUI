@@ -47,9 +47,11 @@ class ConfigurationExportService(AbstractConfigurationExportService):
 
     def write_advanced_configuration(self, configuration_content: ConfigurationContent) -> None:
         try:
-            text_format.Parse(configuration_content.content, pipeline_pb2.TrainEvalPipelineConfig())
+            pipeline = text_format.Parse(configuration_content.content, pipeline_pb2.TrainEvalPipelineConfig())
         except text_format.ParseError as e:
             raise ConfigurationBodyCorrupter(additional_message=e.__str__())
+        if pipeline.model.WhichOneof('model') is None:
+            raise ConfigurationBodyCorrupter(additional_message="it does not contain a model")
         pipeline_config_path: str = os.path.join(self.path.model_dir, 'pipeline.config')
         try:
             with open(pipeline_config_path, "w", encoding="utf-8") as pipeline_config:

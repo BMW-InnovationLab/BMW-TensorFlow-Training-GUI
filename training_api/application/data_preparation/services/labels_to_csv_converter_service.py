@@ -43,6 +43,8 @@ class LabelsToCsvConverterService(AbstractLabelsToCsvConverterService):
     # factory design pattern
     def convert_to_csv(self, labels_info: LabelsInformation) -> AbstractConverterService:
         format_name: str = labels_info.labels_type.lower()
+        if format_name not in self.network_mappings:
+            raise ValueError("The labels type has to be one of " + ", ".join(self.network_mappings))
         if format_name not in self.converter_instances:
             self.converter_instances[format_name] = self.network_mappings.get(format_name)(self.path)
         return self.converter_instances[format_name].convert_to_csv()

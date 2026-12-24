@@ -14,9 +14,9 @@ class HyperParameterInformation(BaseModel):
     """
         A class  used to store the user requested hyper parameter
     """
-    num_classes: Optional[int] = None
-    batch_size: Optional[int] = None
-    learning_rate: Optional[float] = None
+    num_classes: Optional[Annotated[int, Field(gt=0)]] = None
+    batch_size: Optional[Annotated[int, Field(gt=0)]] = None
+    learning_rate: Optional[Annotated[float, Field(gt=0, allow_inf_nan=False)]] = None
     checkpoint_name: Optional[FolderName] = None
     width: Optional[int] = None
     height: Optional[int] = None
