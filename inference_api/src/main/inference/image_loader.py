@@ -18,7 +18,7 @@ def load_image(file) -> Image.Image:
         if image.width * image.height <= MAX_PIXELS:
             # detect and draw on the image the way every viewer shows it
             image = ImageOps.exif_transpose(image)
-            if image.mode.startswith('I'):
+            if image.mode.startswith('I;16'):
                 # 16 bit grayscale, convert() would turn everything above 255 into white
                 image = Image.fromarray((np.asarray(image) >> 8).clip(0, 255).astype(np.uint8))
             return image.convert('RGB')
