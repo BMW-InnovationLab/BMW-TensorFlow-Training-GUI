@@ -9,14 +9,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends git
 # the protobuf version in constraints.txt must not be older than the one of this protoc
 RUN pip install --no-cache-dir grpcio-tools==1.86.1
 COPY docker/object_detection.patch /tmp/object_detection.patch
-RUN git init -q /models && cd /models && \
+WORKDIR /models
+RUN git init -q . && \
     git remote add origin https://github.com/tensorflow/models.git && \
     git sparse-checkout set --cone research/object_detection official/modeling official/legacy/image_classification && \
     git fetch -q --depth 1 --filter=blob:none origin ${TF_MODELS_COMMIT} && \
     git checkout -q FETCH_HEAD && \
     git apply /tmp/object_detection.patch && \
-    cd research && python -m grpc_tools.protoc -I. --python_out=. object_detection/protos/*.proto && \
-    mkdir /object_detection_api && mv object_detection ../official /object_detection_api/
+    python -m grpc_tools.protoc -Iresearch --python_out=research research/object_detection/protos/*.proto && \
+    mkdir /object_detection_api && mv research/object_detection official /object_detection_api/
 
 FROM ${PYTHON_IMAGE}
 ENV PYTHONUNBUFFERED=1
@@ -42,10 +43,17 @@ COPY --from=object_detection /object_detection_api /object_detection_api
 # download the weights before copying the sources, so that a code change does not download them again
 COPY assets/networks.json assets/networks_url.json /tmp/weights/assets/
 COPY shared/helpers/weights_crawler.py /tmp/weights/
-RUN cd /tmp/weights && python weights_crawler.py
+WORKDIR /tmp/weights
+# some archives contain files only their owner may read
+RUN mkdir -p /weights && python weights_crawler.py && chmod -R a+rX /weights
 
 COPY ./ /training_api
 WORKDIR /training_api
+
+# the docker_sdk starts the jobs with its own user, so any user has to be able to write here
+RUN mkdir /assets && chmod 1777 /assets
+ENV HOME=/tmp
+USER 1000:1000
 
 # only connects, a request would show up in the logs of the training job
 HEALTHCHECK CMD ["python", "-c", "import socket; socket.create_connection(('127.0.0.1', 5252), 10)"]

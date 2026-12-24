@@ -16,5 +16,5 @@ def get_gpu_uuids(indexes: List[str]) -> str:
     uuids = {index: uuid for index, uuid in query_gpus("index,uuid")}
     missing = [index for index in indexes if index not in uuids]
     if missing:
-        raise ValueError("GPU {} not found".format(", ".join(missing)))
+        raise ValueError("GPU {} not found ".format(", ".join(missing)))
     return ",".join(uuids[index] for index in indexes)

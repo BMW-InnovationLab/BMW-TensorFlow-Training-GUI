@@ -88,13 +88,13 @@ To run the API, go to the API's directory and run the following:
 - For GPU:
 
 ```sh
-docker run --gpus '"device=<- gpu numbers seperated by commas ex:"0,1,2" ->"' -itv $(pwd)/models:/models -v $(pwd)/models_hash:/models_hash -p 127.0.0.1:<docker_host_port>:4343 tf2_inference_api_gpu
+docker run --gpus '"device=<- gpu numbers seperated by commas ex:"0,1,2" ->"' --user "$(id -u):$(id -g)" -itv $(pwd)/models:/models -v $(pwd)/models_hash:/models_hash -p 127.0.0.1:<docker_host_port>:4343 tf2_inference_api_gpu
 ```
 
 - For CPU:
 
 ```sh
-docker run -itv $(pwd)/models:/models -v $(pwd)/models_hash:/models_hash -p 127.0.0.1:<docker_host_port>:4343 tf2_inference_api_cpu
+docker run --user "$(id -u):$(id -g)" -itv $(pwd)/models:/models -v $(pwd)/models_hash:/models_hash -p 127.0.0.1:<docker_host_port>:4343 tf2_inference_api_cpu
 ```
 
 The <docker_host_port> can be any unique port of your choice.

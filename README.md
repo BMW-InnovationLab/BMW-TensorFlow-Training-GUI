@@ -107,6 +107,12 @@ The setup script will check and adjust all the requirements needed based on the 
 
   ![](./documentation_images/basedir.png)
 
+- The containers do not run as root, but as the user with the id `1000`. If the folder of the repository belongs to another user on Linux, write its ids into a file named `.env` in the root of the repository (the setup script does this for you):
+
+  ```sh
+  printf 'CONTAINER_UID=%s\nCONTAINER_GID=%s\n' "$(stat -c %u .)" "$(stat -c %g .)" > .env
+  ```
+
 - Make sure that the `image_name` field in  `docker_sdk_api/assets/paths.json` is correct (it must match your chosen architecture for the training 
   `tf2_training_api_cpu` or `tf2_training_api_gpu`).	
 
@@ -385,6 +391,7 @@ The docker-sdk starts and stops training containers, so whoever can reach it con
 - Every service (GUI `4200`, docker-sdk `2222`, inference API `4343`, training jobs and their Tensorboards) only listens on `127.0.0.1`. The GUI reaches the other services through its own `/proxy/<port>/` path, so only port `4200` (and `4343` for Swagger) has to be forwarded. **Do not change these addresses to `0.0.0.0`**: ports published by Docker bypass `ufw`.
 - The Docker socket is not mounted into the docker-sdk. A [socket proxy](https://github.com/wollomatic/socket-proxy) without network access only forwards the Docker API calls that are needed, and only allows bind mounts from the folders of this repository. It does not filter other container options such as `privileged` or volumes with their own mount options, so the docker-sdk must still be treated as a privileged service.
 - Requests that another website sends through your browser are refused, and the GUI cannot be shown in a frame of another website.
+- The docker-sdk, the inference API, the GUI and the training jobs run as a normal user without any root capabilities. Only the socket proxy runs as root, because the Docker socket belongs to root.
 - The training jobs run in their own Docker network and cannot reach each other. Only start training images and datasets you trust: pages of a running job, such as its Tensorboard, are shown under the address of the GUI.
 - The Tensorboard of a deleted job answers every local request for as long as it is open. Delete it, or restart the docker-sdk, if the logged images are confidential.
 - `docker compose` has to be started from the root of the repository, and `base_dir` in `docker_sdk_api/assets/paths.json` has to match that path. Otherwise the socket proxy rejects the job.
@@ -401,6 +408,17 @@ proxy_set_header Origin "";
 
 - Let running jobs finish or stop them before you update. Jobs that were started by an earlier version use ports the GUI no longer forwards.
 - Build all images again (see [Build the Solution](#build-the-solution)), the sources do not work with the old images.
+- Earlier versions ran as root. Give the files they created to the user of the containers once, after the old jobs have ended and from the root folder of the repository. On Linux (the setup script does this for you):
+
+  ```sh
+  sudo chown -R "$(stat -c %u:%g .)" checkpoints tensorboards inference_api/models inference_api/models_hash docker_sdk_api/assets
+  ```
+
+  With Docker Desktop on Windows, in the PowerShell and after building the images:
+
+  ```powershell
+  docker run --rm --user 0 -v "${PWD}:/repository" -w /repository tf2_docker_sdk_api chown -R 1000:1000 checkpoints tensorboards inference_api/models inference_api/models_hash docker_sdk_api/assets
+  ```
 
 <br><br>
 
@@ -439,6 +457,7 @@ You might face some errors in some cases during the training. Most common ones a
 - `Job Not Started: ... No such image: <image-name>` the training image does not exist. Build the solution for the architecture (`CPU/GPU`) that is set as `image_name` in `docker_sdk_api/assets/paths.json`, see **Setting Up Project Requirements**.
 - `Job Not Started: ... 403 Client Error ... Forbidden` the socket proxy refused the request, usually because `base_dir` in `docker_sdk_api/assets/paths.json` is not the folder `docker compose` was started from.
 - `Job Not Started: A job with this name is already running` choose another name or stop the running job first.
+- `The trained model could not be saved, the container may not write to ...`, `Permission denied` or `attempt to write a readonly database`: the folders do not belong to the user of the containers, see `.env` in the setup and [Updating from an earlier version](#updating-from-an-earlier-version).
 - `Dataset Not Valid` this error means that you dataset structure is not valid or the images/labels formate are not supported.
 - Training job not started after general settings step: One of the main reason is that the paths are not adjusted in `docker_sdk_api/assets/paths.json` field `base_dir`. You can solve this issue by running `./setup_solution_parameters.sh` and choosing the training version you want to use `GPU/CPU`.
 

@@ -34,7 +34,7 @@ class Services(containers.DeclarativeContainer):
     configuration_content_service = providers.Factory(ConfigurationContentService, path=path_provider)
     model_trainer_service = providers.Factory(ModelTrainerService, path=path_provider)
     # one instance, it refuses a second training while one is running
-    training_job_service = providers.Singleton(TrainingJobService)
+    training_job_service = providers.Singleton(TrainingJobService, path=path_provider)
     checkpoint_writer_service = providers.Factory(CheckpointExportService, path=path_provider)
     servable_writer_service = providers.Factory(ServableExportService, path=path_provider)
     inference_model_writer_service = providers.Factory(InferenceModelExportService, path=path_provider)

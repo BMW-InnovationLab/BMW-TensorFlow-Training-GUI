@@ -15,6 +15,8 @@ services:
       - no-new-privileges:true
     environment:
       - SP_PROXYSOCKETENDPOINT=/run/docker-api/docker.sock
+      # the docker_sdk does not run as root, no other container mounts this volume
+      - SP_PROXYSOCKETENDPOINTFILEMODE=0666
       - SP_ALLOW_GET=(/version|/v1\.[0-9]+/(containers/json|containers/[a-zA-Z0-9_.-]+/(json|logs)))
       - SP_ALLOW_POST=/v1\.[0-9]+/containers/(create|[a-zA-Z0-9_.-]+/(start|kill))
       - SP_ALLOWBINDMOUNTFROM=${PWD:?run docker compose from the repository root}/datasets,${PWD}/checkpoints,${PWD}/tensorboards,${PWD}/training_api,${PWD}/inference_api/models
@@ -25,6 +27,8 @@ services:
   docker_sdk:
     restart: on-failure
     image: tf2_docker_sdk_api:latest
+    # has to own the mounted folders, the training jobs run with the same user
+    user: "${CONTAINER_UID:-1000}:${CONTAINER_GID:-1000}"
     environment:
       - DOCKER_HOST=unix:///run/docker-api/docker.sock
     network_mode: "host"
@@ -35,8 +39,6 @@ services:
       - /tmp
     cap_drop:
       - ALL
-    cap_add:
-      - DAC_OVERRIDE
     security_opt:
       - no-new-privileges:true
     volumes:
@@ -63,6 +65,7 @@ services:
   inference_api:
     restart: on-failure
     image: tf2_inference_api_cpu:latest
+    user: "${CONTAINER_UID:-1000}:${CONTAINER_GID:-1000}"
     ports:
     - "127.0.0.1:4343:4343"
     networks:
@@ -74,8 +77,6 @@ services:
       - /main/logs:size=64m
     cap_drop:
       - ALL
-    cap_add:
-      - DAC_OVERRIDE
     security_opt:
       - no-new-privileges:true
     volumes:

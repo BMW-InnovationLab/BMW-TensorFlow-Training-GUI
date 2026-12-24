@@ -54,8 +54,9 @@ class JobManagementService(AbstractJobManagementService):
                                                   volumes=volumes, network=self.path.jobs_network, tty=True,
                                                   stdin_open=True, detach=True,
                                                   security_opt=['no-new-privileges:true'],
-                                                  # root in the container still has to write to the mounted folders
-                                                  cap_drop=['ALL'], cap_add=['DAC_OVERRIDE'], **options)
+                                                  # the owner of the mounted folders, see run_cpu.yml
+                                                  user=f'{os.getuid()}:{os.getgid()}',
+                                                  cap_drop=['ALL'], **options)
         container.start()
         return container
 

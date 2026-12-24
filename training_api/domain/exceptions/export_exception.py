@@ -20,3 +20,9 @@ class PipelineConfigurationFileNotCreated(ApplicationError):
 class PathNotFound(ApplicationError):
     def __init__(self, additional_message: str = '', path: str = ''):
         super().__init__('Path Not Found ', additional_message + ' {}'.format(path))
+
+
+class ExportFolderNotWritable(ApplicationError):
+    def __init__(self, additional_message: str = '', path: str = ''):
+        super().__init__('The trained model could not be saved, the container may not write to {} '.format(path),
+                         additional_message)

@@ -11,6 +11,11 @@ RUN pip install --no-cache-dir "tensorflow[and-cuda]==2.22.1" -r /tmp/requiremen
 
 COPY src/main /main
 WORKDIR /main
+# the log files are written by whatever user the container runs as
+RUN mkdir -p logs && chmod 1777 logs
+
+# run_cpu.yml and run_gpu.yml replace it with the owner of the mounted folders
+USER 1000:1000
 
 HEALTHCHECK CMD ["python", "-c", "from http.client import HTTPConnection as C; c = C('127.0.0.1', 4343, timeout=10); c.request('GET', '/openapi.json'); exit(c.getresponse().status != 200)"]
 

@@ -69,6 +69,13 @@ adjust_base_dir(){
     python3 adjust_basedir_path.py
 }
 
+# the containers run as the owner of this folder, files of earlier versions still belong to root
+set_container_user(){
+    { grep -v '^CONTAINER_[UG]ID=' .env 2>/dev/null
+      printf 'CONTAINER_UID=%s\nCONTAINER_GID=%s\n' "$(stat -c %u .)" "$(stat -c %g .)"; } > temp.$$.env && mv temp.$$.env .env
+    sudo chown -R "$(stat -c %u:%g .)" checkpoints tensorboards inference_api/models inference_api/models_hash docker_sdk_api/assets
+}
+
 CPU_docker_image="tf2_training_api_cpu"
 GPU_docker_image="tf2_training_api_gpu"
 #check docker
@@ -108,6 +115,7 @@ PS3='Please enter your choice: '
 options=("GPU" "CPU")
 
 adjust_base_dir
+set_container_user
 
 #CPU/GPU
 select opt in "${options[@]}"
