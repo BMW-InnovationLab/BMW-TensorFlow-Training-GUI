@@ -11,6 +11,7 @@ from shared.helpers.alias_provider_sql import add_alias, delete_alias, delete_te
 from domain.models.container_settings import ContainerSettings
 from domain.services.contract.abstract_job_management_service import AbstractJobManagementService
 from domain.models.container_info import ContainerInfo
+from shared.helpers.nvidia_smi import get_gpu_uuids
 from shared.helpers.path_validator import safe_join, validate_name
 from shared.helpers.slugified_name_creator import create_slugified_name
 from application.docker.services.DockerClientService import DockerClientService
@@ -34,7 +35,7 @@ class JobManagementService(AbstractJobManagementService):
             raise JobNotStarted(additional_message="Dataset not found ", container_name=container_settings.name)
         dataset_path: str = safe_join(self.path.dataset_folder_on_host, container_settings.dataset_path)
         api_folder: str = self.path.api_folder
-        volumes: Dict[str, Dict[str, str]] = {dataset_path: {'bind': '/dataset', 'mode': 'rw'},
+        volumes: Dict[str, Dict[str, str]] = {dataset_path: {'bind': '/dataset', 'mode': 'ro'},
             api_folder: {'bind': '/training_api', 'mode': 'ro'},
             self.path.checkpoints_folder_on_host: {'bind': '/checkpoints', 'mode': 'rw'},
             self.path.inference_api_models_folder: {'bind': '/inference_api/models', 'mode': 'rw'},
@@ -52,7 +53,9 @@ class JobManagementService(AbstractJobManagementService):
         container = self.client.containers.create(self.path.image_name, name=name, auto_remove=True, ports=ports,
                                                   volumes=volumes, network=self.path.jobs_network, tty=True,
                                                   stdin_open=True, detach=True,
-                                                  security_opt=['no-new-privileges:true'], **options)
+                                                  security_opt=['no-new-privileges:true'],
+                                                  # root in the container still has to write to the mounted folders
+                                                  cap_drop=['ALL'], cap_add=['DAC_OVERRIDE'], **options)
         container.start()
         return container
 
@@ -74,11 +77,18 @@ class JobManagementService(AbstractJobManagementService):
             if self.path.image_name.endswith('cpu') and string_gpus[0] == "-1":
                 container_name: str = "object_detection_CPU_" + slugified_name
             else:
-                gpus_string: str = "NVIDIA_VISIBLE_DEVICES=" + (",".join(string_gpus))
+                try:
+                    gpus_string: str = get_gpu_uuids(string_gpus)
+                except Exception as e:
+                    raise JobNotStarted(additional_message=e.__str__(), container_name=container_settings.name)
                 container_name: str = "object_detection_GPU_" + str("_".join(string_gpus)) + "_" + slugified_name
 
             try:
-                gpu_options: Dict = {} if gpus_string is None else {'runtime': 'nvidia', 'environment': [gpus_string]}
+                gpu_options: Dict = {} if gpus_string is None else {
+                    'runtime': 'nvidia',
+                    # Docker Desktop shows every gpu to the container, with CUDA_VISIBLE_DEVICES tensorflow
+                    # only uses the chosen ones
+                    'environment': {'NVIDIA_VISIBLE_DEVICES': gpus_string, 'CUDA_VISIBLE_DEVICES': gpus_string}}
                 container = self._run_container(name=container_name, ports=ports, volumes=volumes, **gpu_options)
                 try:
                     add_alias(name=container_name, alias=container_settings.name,

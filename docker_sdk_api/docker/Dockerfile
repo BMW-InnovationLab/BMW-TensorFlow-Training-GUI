@@ -10,5 +10,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY ./ /docker_sdk_api
 WORKDIR /docker_sdk_api
 
+HEALTHCHECK CMD ["python", "-c", "from http.client import HTTPConnection as C; c = C('127.0.0.1', 2222, timeout=10); c.request('GET', '/openapi.json'); exit(c.getresponse().status != 200)"]
+
 # keep this address: whoever reaches this API controls docker on the host
 CMD ["uvicorn", "main:app", "--host", "127.0.0.1", "--port", "2222"]

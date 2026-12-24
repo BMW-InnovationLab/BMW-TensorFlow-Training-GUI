@@ -1,10 +1,9 @@
-import csv
 import shutil
-import subprocess
 from typing import Dict
 
 from domain.exceptions.infrastructure_exception import GpuInfoInvalid
 from domain.services.contract.abstract_gpu_service import AbstractGpuService
+from shared.helpers.nvidia_smi import query_gpus
 
 QUERY = "index,name,utilization.gpu,memory.total,memory.used,memory.free"
 MAX_LOAD = 0.4
@@ -18,12 +17,8 @@ class GpuService(AbstractGpuService):
         if shutil.which("nvidia-smi") is None:
             return {"-1": "CPU"}
         try:
-            output: str = subprocess.run(
-                ["nvidia-smi", "--query-gpu=" + QUERY, "--format=csv,noheader,nounits"],
-                stdout=subprocess.PIPE, check=True, timeout=30, universal_newlines=True).stdout
-
             available_gpus: Dict[str, str] = {}
-            for index, name, load, total, used, free in csv.reader(output.splitlines(), skipinitialspace=True):
+            for index, name, load, total, used, free in query_gpus(QUERY):
                 # a value that is not available, for example the utilization in MIG mode, is reported as [N/A]
                 if "[N/A]" in (load, total, used):
                     continue
