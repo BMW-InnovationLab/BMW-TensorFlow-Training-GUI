@@ -4,30 +4,17 @@ This is a repository for an object detection inference API using the Tensorflow 
 
 This repo is based on [Tensorflow Object Detection API](https://github.com/tensorflow/models/tree/master/research/object_detection).
 
-The Tensorflow version used is 2.2.0. The inference REST API works on GPU. It's only supported on Linux Operating systems.
+The inference REST API works on CPU and GPU. It's only supported on Linux Operating systems.
 
 Models trained using our training tensorflow repository can be deployed in this API. Several object detection models can be loaded and used at the same time.
-
-This repo can be deployed using either **docker** or **docker swarm**.
-
-Please use **docker swarm** only if you need to:
-
-* Provide redundancy in terms of API containers: In case a container went down, the incoming requests will be redirected to another running instance.
-
-* Coordinate between the containers: Swarm will orchestrate between the APIs and choose one of them to listen to the incoming request.
-
-* Scale up the Inference service in order to get a faster prediction especially if there's traffic on the service.
-
-If none of the aforementioned requirements are needed, simply use **docker**.
 
 ![predict image](./docs/4.gif)
 
 ## Prerequisites
 
-- Ubuntu 18.04
-- NVIDIA Drivers (410.x or higher)
-- Docker CE latest stable release
-- NVIDIA Docker 2
+- Ubuntu 22.04 or later
+- Docker Engine 28 or later
+- For GPU: NVIDIA Drivers and the NVIDIA Container Toolkit
 
 ### Check for prerequisites
 
@@ -37,10 +24,10 @@ To check if you have docker-ce installed:
 docker --version
 ```
 
-To check if you have nvidia-docker installed:
+To check if you have the NVIDIA Container Toolkit installed:
 
 ```sh
-nvidia-docker --version
+nvidia-ctk --version
 ```
 
 **To check your nvidia drivers version, open your terminal and type the command `nvidia-smi`**
@@ -49,13 +36,13 @@ nvidia-docker --version
 
 ### Install prerequisites
 
-Use the following command to install docker on Ubuntu:
+Use the following command in the root of the repository to install docker on Ubuntu:
 
 ```sh
-chmod +x install_prerequisites.sh && source install_prerequisites.sh
+./install_full.sh
 ```
 
-Install NVIDIA Drivers (410.x or higher) and NVIDIA Docker for GPU by following the [official docs](https://github.com/nvidia/nvidia-docker/wiki/Installation-(version-2.0))
+Install the NVIDIA Drivers and the NVIDIA Container Toolkit for GPU by following the [official docs](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 
 ## Build The Docker Image
 
@@ -93,13 +80,7 @@ docker build --build-arg http_proxy='' --build-arg https_proxy='' -t tf2_inferen
 
 ## Run the docker container
 
-As mentioned before, this container can be deployed using either  **docker** or **docker swarm**. 
-
-If you wish to deploy this API using **docker**, please issue the following run command. 
-
-If you wish to deploy this API using **docker swarm**, please refer to following link [docker swarm documentation](./README-docker_swarm.md). After deploying the API with docker swarm, please consider returning to this documentation for further information about the API endpoints as well as the model structure sections.
-
-To run the API, go the to the API's directory and run the following:
+To run the API, go to the API's directory and run the following:
 
 #### Using Linux based docker:
 
@@ -107,17 +88,14 @@ To run the API, go the to the API's directory and run the following:
 - For GPU:
 
 ```sh
-docker run --gpus '"device=<- gpu numbers seperated by commas ex:"0,1,2" ->"' -itv $(pwd)/models:/models -v $(pwd)/models_hash:/models_hash -p <port-of-your-choice>:4343 tf2_inference_api_gpu
+docker run --gpus '"device=<- gpu numbers seperated by commas ex:"0,1,2" ->"' -itv $(pwd)/models:/models -v $(pwd)/models_hash:/models_hash -p 127.0.0.1:<docker_host_port>:4343 tf2_inference_api_gpu
 ```
 
 - For CPU:
 
 ```sh
-docker run -itv $(pwd)/models:/models -v $(pwd)/models_hash:/models_hash -p <port-of-your-choice>:4343 tf2_inference_api_cpu
+docker run -itv $(pwd)/models:/models -v $(pwd)/models_hash:/models_hash -p 127.0.0.1:<docker_host_port>:4343 tf2_inference_api_cpu
 ```
-
-- 
-
 
 The <docker_host_port> can be any unique port of your choice.
 
@@ -130,8 +108,12 @@ The API file will be run automatically, and the service will listen to http requ
 To see all available endpoints, open your favorite browser and navigate to:
 
 ```
-http://<machine_IP>:<docker_host_port>/docs
+http://127.0.0.1:<docker_host_port>/docs
 ```
+The API has no login. It only answers requests to `localhost` and `127.0.0.1` and refuses requests that other websites send through your browser. To use it from another machine, forward the port through SSH or put a reverse proxy with TLS and authentication in front of it that sends `Host: 127.0.0.1`.
+
+Images with more than 50 megapixels are rejected.
+
 The 'predict_batch' endpoint is not shown on swagger. The list of files input is not yet supported.
 
 **P.S: If you are using custom endpoints like /load, /detect, and /get_labels, you should always use the /load endpoint first and then use /detect or /get_labels**
@@ -197,7 +179,7 @@ Inside each subfolder there should be a:
 
 - pbtxt file (object-detection.pbtxt): contains model classes
 
-- Config.json (This is a json file containing information about the model)
+- config.json (This is a json file containing information about the model)
 
   ```json
     {

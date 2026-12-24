@@ -1,3 +1,4 @@
+import io
 import os
 import jsonschema
 import asyncio
@@ -7,7 +8,8 @@ from six import BytesIO
 import tensorflow as tf
 from PIL import Image, ImageDraw, ImageFont
 from inference.base_inference_engine import AbstractInferenceEngine
-from inference.exceptions import InvalidModelConfiguration, InvalidInputData, ApplicationError
+from inference.image_loader import load_image
+from inference.exceptions import InvalidModelConfiguration, ApplicationError
 from object_detection.utils import label_map_util
 
 
@@ -90,11 +92,8 @@ class InferenceEngine(AbstractInferenceEngine):
 
 
         await asyncio.sleep(0.00001)
-        try:
-            pillow_image = Image.open(input_data.file).convert('RGB')
-            np_image = np.array(pillow_image)
-        except Exception as e:
-            raise InvalidInputData('corrupted image')
+        pillow_image = load_image(input_data.file)
+        np_image = np.array(pillow_image)
         try:
             with open(self.model_path + '/config.json') as f:
                 data = json.load(f)
@@ -113,26 +112,22 @@ class InferenceEngine(AbstractInferenceEngine):
         confidence = []
         ids = []
         bounding_boxes = []
-        names_start = []
         scores = detections["detection_scores"][0].numpy()
         boxes = detections["detection_boxes"][0].numpy()
         classes = (detections['detection_classes'][0].numpy()).astype(int)
         classes_names = ([self.category_index.get(i) for i in classes])
-        for name in classes_names:
-            if name is not None:
-                names_start.append(name['name'])
 
         for i in range(json_predictions):
-            if scores[i] * 100 >= json_confidence:
+            if scores[i] * 100 >= json_confidence and classes_names[i] is not None:
                 ymin = int(round(boxes[i][0] * height)) if int(round(boxes[i][0] * height)) > 0 else 0
-                xmin = int(round(boxes[i][1] * width)) if int(round(boxes[i][1] * height)) > 0 else 0
+                xmin = int(round(boxes[i][1] * width)) if int(round(boxes[i][1] * width)) > 0 else 0
                 ymax = int(round(boxes[i][2] * height)) if int(round(boxes[i][2] * height)) > 0 else 0
-                xmax = int(round(boxes[i][3] * width)) if int(round(boxes[i][3] * height)) > 0 else 0
+                xmax = int(round(boxes[i][3] * width)) if int(round(boxes[i][3] * width)) > 0 else 0
                 tmp = dict([('left', xmin), ('top', ymin), ('right', xmax), ('bottom', ymax)])
                 bounding_boxes.append(tmp)
                 confidence.append(float(scores[i] * 100))
                 ids.append(int(classes[i]))
-                names.append(names_start[i])
+                names.append(classes_names[i]['name'])
 
         responses_list = zip(names, confidence, bounding_boxes, ids)
 
@@ -150,7 +145,7 @@ class InferenceEngine(AbstractInferenceEngine):
             return response
         else:
             try:
-                self.draw_image(pillow_image, response)
+                return self.draw_image(pillow_image, response)
             except ApplicationError as e:
                 raise e
             except Exception as e:
@@ -166,10 +161,10 @@ class InferenceEngine(AbstractInferenceEngine):
 
     def draw_image(self, image, response):
         """
-        Draws on image and saves it.
+        Draws on image and returns it as png.
         :param image: image of type pillow image
         :param response: inference response
-        :return:
+        :return: bytes of the png image
         """
         draw = ImageDraw.Draw(image)
         for bbox in response['bounding-boxes']:
@@ -179,7 +174,9 @@ class InferenceEngine(AbstractInferenceEngine):
             top = bbox['coordinates']['top']
             conf = "{0:.2f}".format(bbox['confidence'])
             draw.text((int(left), int(top) - 20), str(conf) + "% " + str(bbox['ObjectClassName']), 'red', self.font)
-        image.save('./result.jpg', 'PNG')
+        output = io.BytesIO()
+        image.save(output, 'PNG')
+        return output.getvalue()
 
     def free(self):
         pass

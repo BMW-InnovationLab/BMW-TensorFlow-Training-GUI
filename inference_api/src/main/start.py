@@ -2,7 +2,7 @@ import sys
 from typing import List
 from models import ApiResponse
 from inference.errors import Error
-from starlette.responses import FileResponse
+from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from browser_origin_middleware import BrowserOriginMiddleware
@@ -17,8 +17,8 @@ sys.path.append('./inference')
 
 dl_service = DeepLearningService()
 error_logging = Error()
-app = FastAPI(version='1.0', title='BMW InnovationLab tensorflow 2.5.0  inference Automation',
-			  description="<b>API for performing tensorflow 2.5.0  inference</b></br></br>"
+app = FastAPI(version='1.0', title='BMW InnovationLab tensorflow inference Automation',
+			  description="<b>API for performing tensorflow inference</b></br></br>"
 						  "<b>Contact the developers:</b></br>"
 						  "<b>Hadi Koubeissy: <a href='mailto:hadi.koubeissy@inmind.ai'>hadi.koubeissy@inmind.ai</a></b></br>"
 						  "<b>BMW Innovation Lab: <a href='mailto:innovation-lab@bmw.de'>innovation-lab@bmw.de</a></b>")
@@ -163,8 +163,8 @@ async def predict_image(model_name: str, input_data: UploadFile = File(...)):
 	"""
 	try:
 		output = await dl_service.run_model(model_name, input_data, draw=True, predict_batch=False)
-		error_logging.info('request successful;' + str(output))
-		return FileResponse("/main/result.jpg", media_type="image/jpg")
+		error_logging.info('request successful')
+		return Response(output, media_type="image/png")
 	except ApplicationError as e:
 		error_logging.warning(model_name + ';' + str(e))
 		return ApiResponse(success=False, error=e)

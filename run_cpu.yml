@@ -67,10 +67,18 @@ services:
     networks:
       - training_jobs
     mem_limit: 8g
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /main/logs:size=64m
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
     security_opt:
       - no-new-privileges:true
     volumes:
-    - ./inference_api/models:/models
+    - ./inference_api/models:/models:ro
     - ./inference_api/models_hash:/models_hash
 
 volumes:

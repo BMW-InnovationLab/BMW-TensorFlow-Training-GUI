@@ -88,7 +88,7 @@ class DeepLearningService:
         :param input_data: Batch of images or a single image
         :param draw: Boolean to specify if we need to draw the response on the input image
         :param predict_batch: Boolean to specify if there is a batch of images in a request or not
-        :return: Model response in case draw was set to False, else an actual image
+        :return: Model response in case draw was set to False, else the bytes of a png image
         """
         if re.match(r'[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12}', model_name,
                     flags=0):
@@ -100,10 +100,7 @@ class DeepLearningService:
                 if predict_batch:
                     return await self.models_dict[model_name].run_batch(input_data, draw, predict_batch)
                 else:
-                    if not draw:
-                        return await self.models_dict[model_name].infer(input_data, draw, predict_batch)
-                    else:
-                        await self.models_dict[model_name].infer(input_data, draw, predict_batch)
+                    return await self.models_dict[model_name].infer(input_data, draw, predict_batch)
             except ApplicationError as e:
                 raise e
         else:
