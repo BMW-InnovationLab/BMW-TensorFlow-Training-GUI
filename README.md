@@ -375,7 +375,7 @@ Our [tensorboard document](./docs/Tensorboard.md) helps you find your way more e
 
 
 
-- The suggested learning rate is the one of the original network, which was trained with large batches. With a batch size of 1 a lower learning rate (for example `0.02` instead of `0.08`) or a larger batch size usually gives better results. If the learning rate is too high for the training to work, the job does not finish and the reason is shown in its logs.
+- The suggested learning rate fits the default batch size of 1 and is at most `0.01`. The original networks were trained with batches of 16 to 128 images and learning rates up to `0.16`, so a higher learning rate only makes sense together with a larger batch size. If the learning rate is too high, the model hardly finds anything, or the job does not finish and the reason is shown in its logs.
 
 - A model that was only trained for a short time finds objects with a low confidence. The inference API hides everything below the `confidence` in the `config.json` of the model (60 %), so lower this value if it returns no boxes.
 
